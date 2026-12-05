@@ -126,6 +126,18 @@
 | **Practice settings** | Razorpay Key ID with a Test/Live/Off badge, a "How payment works now" panel, checkout name and colour, UPI ID. Data: export JSON backup, import JSON, reset to demo data. |
 | **Admin users** | ag-grid with search and a "show inactive" switch. Roles: Owner, Therapist, Front desk. Add or edit in an offcanvas form (unique username, password and confirm). Soft delete and re-activate. You can't delete yourself or the last Owner. |
 
+### Growth features (Phase 1, with demo records in `public/data/growth.json`)
+
+| Screen | Built |
+|---|---|
+| **Packages & codes** | Package types (sessions, price, validity, saving shown). Packages sold to clients with a code (`PKG-…`), payment, use-by date and credits used. Discount codes: % or ₹ off, services, first-session only, dates, maximum uses, live/ended status. The booking page has one box for both codes; a package code only works for the client who bought it. The front desk sells packages; the owner sets prices and codes. |
+| **Waitlist** | Clients join from the booking page ("None of these times work?") with days and times that suit them. Admin list with matching open times per person, "Offer" (WhatsApp with the time) and "Book" (prefilled booking). Dashboard flags anyone with a match. |
+| **Feedback** | Private form at `/feedback?ref=RTB-…`, opened only after a completed session: helpfulness, felt heard, would recommend, comment, "contact me". "Ask for feedback" on completed bookings sends the link on WhatsApp. Admin page with averages, charts and follow-ups; therapists see only their own. Never published. |
+| **Reports** (owner) | Period filter including the Indian financial year. Money received (sessions and packages), sessions held, no-show and cancellation rates, average fee, discounts, outstanding. Monthly chart, therapist payouts (share set per therapist), by service, by format. Accountant ledger CSV and payouts CSV. |
+| **Analytics** | Cookie banner on the website; nothing is counted until the visitor accepts. Page views, visitors, sources and booking starts/finishes are added to the practice's own data and shown in Reports. Optional GA4 (`SITE.analyticsId`), loaded only after consent. "Cookie settings" in the footer. |
+
+Phase 2 must move these to the API too (`/api/packages`, `/api/discounts`, `/api/waitlist`, `/api/feedback`, `/api/analytics`) and check package and discount codes on the server when the Razorpay order is created.
+
 ## 6. Non-functional requirements
 
 - **Responsive:** 320 px phones up to large desktops. The admin uses a slide-in menu below 992 px. Tested with no horizontal overflow at 390 px.

@@ -4,15 +4,22 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
   AdminUser,
+  AnalyticsDay,
   BookingRecord,
+  ClientPackage,
+  DiscountCode,
   Enquiry,
+  Feedback,
+  GrowthData,
   Service,
+  SessionPackage,
   StoreData,
   StoreSettings,
   Therapist,
+  WaitlistEntry,
 } from '../data/models';
 import { IN_PERSON, SERVICES, THERAPISTS } from '../data/content';
-import { clash } from './availability';
+import { clash, todayIST } from './availability';
 
 export type NewBooking = Omit<
   BookingRecord,
@@ -20,6 +27,12 @@ export type NewBooking = Omit<
 > &
   Partial<Pick<BookingRecord, 'status' | 'payment' | 'meetingLink' | 'adminNotes'>>;
 export type NewEnquiry = Omit<Enquiry, 'id' | 'createdAt' | 'status'>;
+export type NewWaitlistEntry = Omit<WaitlistEntry, 'id' | 'createdAt' | 'status'>;
+export type NewFeedback = Omit<Feedback, 'id' | 'createdAt'>;
+export type NewClientPackage = Omit<ClientPackage, 'id' | 'boughtAt'>;
+export type TrackEvent =
+  | { kind: 'view'; page: string; source: string; newVisitor: boolean }
+  | { kind: 'booking_start' | 'booking_done' };
 
 // Data for the booking page and the admin. For now it's the JSON files in public/data plus
 // localStorage. Once the API is ready, add an ApiStore with the same methods and swap it in here.
@@ -32,6 +45,12 @@ export abstract class DataStore {
   abstract readonly users: Signal<AdminUser[]>;
   abstract readonly services: Signal<Service[]>;
   abstract readonly therapists: Signal<Therapist[]>;
+  abstract readonly packages: Signal<SessionPackage[]>;
+  abstract readonly clientPackages: Signal<ClientPackage[]>;
+  abstract readonly discounts: Signal<DiscountCode[]>;
+  abstract readonly waitlist: Signal<WaitlistEntry[]>;
+  abstract readonly feedback: Signal<Feedback[]>;
+  abstract readonly analytics: Signal<AnalyticsDay[]>;
   abstract load(): Promise<void>;
   abstract createBooking(b: NewBooking): Promise<BookingRecord>;
   abstract updateBooking(id: string, patch: Partial<BookingRecord>): Promise<BookingRecord>;
@@ -44,6 +63,18 @@ export abstract class DataStore {
   abstract restoreDemoLogin(): Promise<void>;
   abstract saveService(svc: Service, previousSlug?: string): Promise<void>;
   abstract saveTherapist(t: Therapist): Promise<void>;
+  abstract savePackage(p: SessionPackage): Promise<void>;
+  abstract createClientPackage(p: NewClientPackage): Promise<ClientPackage>;
+  abstract updateClientPackage(id: string, patch: Partial<ClientPackage>): Promise<void>;
+  abstract deleteClientPackage(id: string): Promise<void>;
+  abstract saveDiscount(d: DiscountCode, previousCode?: string): Promise<void>;
+  abstract deleteDiscount(code: string): Promise<void>;
+  abstract createWaitlist(w: NewWaitlistEntry): Promise<WaitlistEntry>;
+  abstract updateWaitlist(id: string, patch: Partial<WaitlistEntry>): Promise<WaitlistEntry>;
+  abstract deleteWaitlist(id: string): Promise<void>;
+  abstract createFeedback(f: NewFeedback): Promise<Feedback>;
+  abstract updateFeedback(id: string, patch: Partial<Feedback>): Promise<void>;
+  abstract track(e: TrackEvent): Promise<void>;
   abstract exportJson(): string;
   abstract importJson(text: string): Promise<void>;
   abstract reset(): Promise<void>;
@@ -79,8 +110,19 @@ function upgrade(d: StoreData): StoreData {
   settings.inPerson = place;
   settings.availability.bufferMinutes ??= 15;
   const lead = therapists[0]?.id ?? '';
+  // payout share for the reports; seed therapists bring their own, anyone else gets 60%
+  therapists = therapists.map((t) => ({
+    ...t,
+    payoutPercent: t.payoutPercent ?? THERAPISTS.find((x) => x.id === t.id)?.payoutPercent ?? 60,
+  }));
   return {
     ...d,
+    packages: d.packages ?? [],
+    clientPackages: d.clientPackages ?? [],
+    discounts: d.discounts ?? [],
+    waitlist: d.waitlist ?? [],
+    feedback: d.feedback ?? [],
+    analytics: d.analytics ?? [],
     version: VERSION,
     settings,
     services: Array.isArray(d.services) ? d.services : structuredClone(SERVICES),
@@ -92,6 +134,11 @@ function upgrade(d: StoreData): StoreData {
     })),
   };
 }
+// replace the matching item, or add it at the end
+function upsert<T>(list: T[], item: T, same: (x: T) => boolean): T[] {
+  return list.some(same) ? list.map((x) => (same(x) ? item : x)) : [...list, item];
+}
+
 const ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newId = (prefix: string, n = 5) =>
   prefix +
@@ -113,6 +160,12 @@ export class LocalJsonStore extends DataStore {
   readonly users = computed(() => this.data()?.users ?? []);
   readonly services = computed(() => byOrder(this.data()?.services ?? []));
   readonly therapists = computed(() => byOrder(this.data()?.therapists ?? []));
+  readonly packages = computed(() => this.data()?.packages ?? []);
+  readonly clientPackages = computed(() => this.data()?.clientPackages ?? []);
+  readonly discounts = computed(() => this.data()?.discounts ?? []);
+  readonly waitlist = computed(() => this.data()?.waitlist ?? []);
+  readonly feedback = computed(() => this.data()?.feedback ?? []);
+  readonly analytics = computed(() => this.data()?.analytics ?? []);
 
   load(): Promise<void> {
     if (!this.browser) return Promise.resolve();
@@ -127,6 +180,9 @@ export class LocalJsonStore extends DataStore {
       const canSignIn =
         Array.isArray(saved.users) && saved.users.some((u) => u.active && u.role === 'Owner');
       if (!canSignIn) saved.users = mergeUsers(saved.users ?? [], await this.seedUsers());
+      // saved before packages, the waitlist and feedback existed: add their demo records
+      if (!Array.isArray(saved.waitlist)) Object.assign(saved, await this.seedGrowth());
+      if (!Array.isArray(saved.analytics)) saved.analytics = await this.seedAnalytics();
       // upgrade() is safe to repeat, so new defaults reach browsers with saved data too
       this.data.set(upgrade(saved));
       this.persist();
@@ -137,11 +193,12 @@ export class LocalJsonStore extends DataStore {
   }
 
   private async seed(): Promise<StoreData> {
-    const [settings, bookings, enquiries, users] = await Promise.all([
+    const [settings, bookings, enquiries, users, growth] = await Promise.all([
       firstValueFrom(this.http.get<StoreSettings>('data/settings.json')),
       firstValueFrom(this.http.get<BookingRecord[]>('data/bookings.json')),
       firstValueFrom(this.http.get<Enquiry[]>('data/enquiries.json')),
       firstValueFrom(this.http.get<AdminUser[]>('data/users.json')),
+      this.seedGrowth(),
     ]);
     return upgrade({
       version: VERSION,
@@ -151,7 +208,19 @@ export class LocalJsonStore extends DataStore {
       bookings,
       enquiries,
       users,
+      ...growth,
+      analytics: await this.seedAnalytics(),
     });
+  }
+
+  // demo visits; loaded on demand so website visitors don't download the generator
+  private async seedAnalytics() {
+    const { demoAnalytics } = await import('./growth');
+    return demoAnalytics();
+  }
+
+  private seedGrowth() {
+    return firstValueFrom(this.http.get<GrowthData>('data/growth.json'));
   }
 
   private read(): StoreData | null {
@@ -289,6 +358,123 @@ export class LocalJsonStore extends DataStore {
         ? s.therapists.map((x) => (x.id === t.id ? t : x))
         : [...s.therapists, t],
     }));
+  }
+
+  async savePackage(p: SessionPackage) {
+    await this.need();
+    this.mutate((s) => ({ ...s, packages: upsert(s.packages, p, (x) => x.id === p.id) }));
+  }
+
+  async createClientPackage(p: NewClientPackage): Promise<ClientPackage> {
+    await this.need();
+    const rec: ClientPackage = { ...p, id: newId('PKG-'), boughtAt: new Date().toISOString() };
+    this.mutate((s) => ({ ...s, clientPackages: [rec, ...s.clientPackages] }));
+    return rec;
+  }
+
+  async updateClientPackage(id: string, patch: Partial<ClientPackage>) {
+    await this.need();
+    this.mutate((s) => ({
+      ...s,
+      clientPackages: s.clientPackages.map((p) => (p.id === id ? { ...p, ...patch, id } : p)),
+    }));
+  }
+
+  async deleteClientPackage(id: string) {
+    await this.need();
+    this.mutate((s) => ({ ...s, clientPackages: s.clientPackages.filter((p) => p.id !== id) }));
+  }
+
+  async saveDiscount(d: DiscountCode, previousCode = d.code) {
+    await this.need();
+    this.mutate((s) => ({
+      ...s,
+      discounts: upsert(s.discounts, d, (x) => x.code === previousCode),
+    }));
+  }
+
+  async deleteDiscount(code: string) {
+    await this.need();
+    this.mutate((s) => ({ ...s, discounts: s.discounts.filter((d) => d.code !== code) }));
+  }
+
+  async createWaitlist(w: NewWaitlistEntry): Promise<WaitlistEntry> {
+    await this.need();
+    const rec: WaitlistEntry = {
+      ...w,
+      id: newId('WL-'),
+      createdAt: new Date().toISOString(),
+      status: 'waiting',
+    };
+    this.mutate((s) => ({ ...s, waitlist: [rec, ...s.waitlist] }));
+    return rec;
+  }
+
+  async updateWaitlist(id: string, patch: Partial<WaitlistEntry>): Promise<WaitlistEntry> {
+    await this.need();
+    let out: WaitlistEntry | undefined;
+    this.mutate((s) => ({
+      ...s,
+      waitlist: s.waitlist.map((w) => (w.id === id ? (out = { ...w, ...patch, id }) : w)),
+    }));
+    if (!out) throw new Error('Waitlist entry not found');
+    return out;
+  }
+
+  async deleteWaitlist(id: string) {
+    await this.need();
+    this.mutate((s) => ({ ...s, waitlist: s.waitlist.filter((w) => w.id !== id) }));
+  }
+
+  async createFeedback(f: NewFeedback): Promise<Feedback> {
+    await this.need();
+    const rec: Feedback = { ...f, id: newId('FB-'), createdAt: new Date().toISOString() };
+    this.mutate((s) => ({ ...s, feedback: [rec, ...s.feedback] }));
+    return rec;
+  }
+
+  async updateFeedback(id: string, patch: Partial<Feedback>) {
+    await this.need();
+    this.mutate((s) => ({
+      ...s,
+      feedback: s.feedback.map((f) => (f.id === id ? { ...f, ...patch, id } : f)),
+    }));
+  }
+
+  // Adds to today's totals. Only called once the visitor has accepted analytics cookies.
+  async track(e: TrackEvent) {
+    await this.need();
+    const date = todayIST();
+    this.mutate((s) => {
+      const days = [...s.analytics];
+      let day = days.find((d) => d.date === date);
+      if (!day) {
+        day = {
+          date,
+          views: 0,
+          visitors: 0,
+          bookingStarts: 0,
+          bookingsDone: 0,
+          pages: {},
+          sources: {},
+        };
+        days.push(day);
+      }
+      day = { ...day, pages: { ...day.pages }, sources: { ...day.sources } };
+      if (e.kind === 'view') {
+        day.views++;
+        day.pages[e.page] = (day.pages[e.page] ?? 0) + 1;
+        if (e.newVisitor) {
+          day.visitors++;
+          day.sources[e.source] = (day.sources[e.source] ?? 0) + 1;
+        }
+      } else if (e.kind === 'booking_start') day.bookingStarts++;
+      else day.bookingsDone++;
+      const i = days.findIndex((d) => d.date === date);
+      days[i] = day;
+      // about a year is plenty for the reports
+      return { ...s, analytics: days.slice(-400) };
+    });
   }
 
   // Phase 1 only: put the seed accounts back as they ship (password included)

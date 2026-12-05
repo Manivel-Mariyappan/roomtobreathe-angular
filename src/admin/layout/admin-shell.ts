@@ -40,7 +40,16 @@ export class AdminShell {
       items: [
         { path: 'bookings', label: 'Bookings', icon: '✎' },
         { path: 'enquiries', label: 'Enquiries', icon: '✉' },
+        { path: 'waitlist', label: 'Waitlist', icon: '⧗' },
         { path: 'availability', label: 'Availability', icon: '▦' },
+      ],
+    },
+    {
+      group: 'Growth',
+      items: [
+        { path: 'offers', label: 'Packages & codes', icon: '%' },
+        { path: 'feedback', label: 'Feedback', icon: '★' },
+        { path: 'reports', label: 'Reports', icon: '▤' },
       ],
     },
     {
@@ -71,6 +80,10 @@ export class AdminShell {
     enquiries: this.access.seesEnquiries()
       ? this.store.enquiries().filter((e) => e.status === 'new').length
       : 0,
+    waitlist: this.access.can('waitlist')
+      ? this.store.waitlist().filter((w) => w.status === 'waiting').length
+      : 0,
+    feedback: this.access.feedback().filter((f) => f.contactMe && !f.handled).length,
   }));
 
   readonly heading = toSignal(

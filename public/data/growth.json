@@ -1,0 +1,438 @@
+{
+  "packages": [
+    {
+      "id": "pk-ind-6",
+      "name": "Six-session course",
+      "service": "individual-therapy",
+      "sessions": 6,
+      "price": 10800,
+      "validDays": 120,
+      "active": true,
+      "note": "10% off six individual sessions. Good for most short courses of therapy."
+    },
+    {
+      "id": "pk-ind-10",
+      "name": "Ten-session course",
+      "service": "individual-therapy",
+      "sessions": 10,
+      "price": 17000,
+      "validDays": 180,
+      "active": true,
+      "note": "15% off ten individual sessions."
+    },
+    {
+      "id": "pk-couple-4",
+      "name": "Couple therapy, four sessions",
+      "service": "couple-therapy",
+      "sessions": 4,
+      "price": 10800,
+      "validDays": 90,
+      "active": true,
+      "note": "10% off four couple sessions."
+    }
+  ],
+  "clientPackages": [
+    {
+      "id": "PKG-LAK6V",
+      "packageId": "pk-ind-6",
+      "service": "individual-therapy",
+      "name": "Lakshmi V.",
+      "email": "lakshmi.demo@example.com",
+      "phone": "+91 90000 01020",
+      "sessions": 6,
+      "amount": 10800,
+      "boughtAt": "2026-11-01T10:15:00.000Z",
+      "expires": "2027-03-01",
+      "payment": {
+        "status": "paid",
+        "method": "razorpay",
+        "reference": "pay_DEMOPKG6LAK1",
+        "paidAt": "2026-11-01T10:16:00.000Z"
+      },
+      "notes": "Bought after the second session.",
+      "demo": true
+    },
+    {
+      "id": "PKG-ROH4C",
+      "packageId": "pk-couple-4",
+      "service": "couple-therapy",
+      "name": "Rohan & Ananya",
+      "email": "rohan.demo@example.com",
+      "phone": "+91 90000 01011",
+      "sessions": 4,
+      "amount": 10800,
+      "boughtAt": "2026-11-25T13:40:00.000Z",
+      "expires": "2027-02-23",
+      "payment": {
+        "status": "paid",
+        "method": "upi",
+        "reference": "UPI-438812",
+        "paidAt": "2026-11-25T13:45:00.000Z"
+      },
+      "notes": "",
+      "demo": true
+    },
+    {
+      "id": "PKG-KAR10",
+      "packageId": "pk-ind-10",
+      "service": "individual-therapy",
+      "name": "Karthik S.",
+      "email": "karthik.demo@example.com",
+      "phone": "+91 90000 01032",
+      "sessions": 10,
+      "amount": 17000,
+      "boughtAt": "2026-12-01T06:30:00.000Z",
+      "expires": "2027-05-30",
+      "payment": {
+        "status": "unpaid",
+        "method": "",
+        "reference": "",
+        "paidAt": ""
+      },
+      "notes": "Will pay by bank transfer this week.",
+      "demo": true
+    }
+  ],
+  "discounts": [
+    {
+      "code": "WELCOME10",
+      "type": "percent",
+      "value": 10,
+      "services": [],
+      "firstSessionOnly": true,
+      "validFrom": "",
+      "validTo": "",
+      "maxUses": 0,
+      "active": true,
+      "note": "Welcome offer for first sessions, shared on Instagram"
+    },
+    {
+      "code": "STUDENT20",
+      "type": "percent",
+      "value": 20,
+      "services": [
+        "individual-therapy",
+        "quick-clarity-connect"
+      ],
+      "firstSessionOnly": false,
+      "validFrom": "2026-08-01",
+      "validTo": "2027-03-31",
+      "maxUses": 0,
+      "active": true,
+      "note": "College students, please check the student ID at the first session"
+    },
+    {
+      "code": "DRRAO500",
+      "type": "flat",
+      "value": 500,
+      "services": [],
+      "firstSessionOnly": false,
+      "validFrom": "",
+      "validTo": "",
+      "maxUses": 20,
+      "active": true,
+      "note": "Referral partner: Dr. Rao's family clinic"
+    },
+    {
+      "code": "DIWALI15",
+      "type": "percent",
+      "value": 15,
+      "services": [],
+      "firstSessionOnly": false,
+      "validFrom": "2026-10-20",
+      "validTo": "2026-11-05",
+      "maxUses": 0,
+      "active": true,
+      "note": "Festive offer (ended)"
+    }
+  ],
+  "waitlist": [
+    {
+      "id": "WL-PRY3K",
+      "createdAt": "2026-12-01T09:20:00.000Z",
+      "name": "Priya N.",
+      "email": "priya.demo@example.com",
+      "phone": "+91 90000 01041",
+      "service": "individual-therapy",
+      "therapistId": "th-lead",
+      "mode": "online",
+      "days": [
+        "sat"
+      ],
+      "times": [
+        "morning"
+      ],
+      "notes": "Works long weekday hours, so Saturday mornings only.",
+      "status": "waiting",
+      "source": "website",
+      "demo": true
+    },
+    {
+      "id": "WL-VKA7M",
+      "createdAt": "2026-12-02T14:05:00.000Z",
+      "name": "Vikram & Asha",
+      "email": "vikram.demo@example.com",
+      "phone": "+91 90000 01042",
+      "service": "couple-therapy",
+      "therapistId": "",
+      "mode": "in_person",
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "times": [
+        "evening"
+      ],
+      "notes": "Prefer in person, after 5 pm.",
+      "status": "waiting",
+      "source": "admin",
+      "comments": [
+        {
+          "at": "2026-12-02T14:06:00.000Z",
+          "by": "Front Desk (demo)",
+          "text": "Called in. Happy with any therapist."
+        }
+      ],
+      "demo": true
+    },
+    {
+      "id": "WL-KVY2P",
+      "createdAt": "2026-12-03T11:45:00.000Z",
+      "name": "Kavya M.",
+      "email": "kavya.demo@example.com",
+      "phone": "+91 90000 01043",
+      "service": "quick-clarity-connect",
+      "therapistId": "th-associate",
+      "mode": "online",
+      "days": [],
+      "times": [
+        "afternoon"
+      ],
+      "notes": "",
+      "status": "offered",
+      "source": "website",
+      "comments": [
+        {
+          "at": "2026-12-04T10:00:00.000Z",
+          "by": "Front Desk (demo)",
+          "text": "Offered Tue 8 Dec, 3 pm on WhatsApp. Waiting to hear back."
+        }
+      ],
+      "demo": true
+    },
+    {
+      "id": "WL-RHL8D",
+      "createdAt": "2026-11-24T08:10:00.000Z",
+      "name": "Rahul S.",
+      "email": "rahul.demo@example.com",
+      "phone": "+91 90000 01044",
+      "service": "individual-therapy",
+      "therapistId": "",
+      "mode": "online",
+      "days": [
+        "sun"
+      ],
+      "times": [
+        "morning"
+      ],
+      "notes": "Sundays only.",
+      "status": "closed",
+      "source": "website",
+      "comments": [
+        {
+          "at": "2026-11-28T09:00:00.000Z",
+          "by": "Practice Owner",
+          "text": "We don't open on Sundays. Suggested Saturday; he will get back to us."
+        }
+      ],
+      "demo": true
+    }
+  ],
+  "feedback": [
+    {
+      "id": "FB-XP8A8",
+      "createdAt": "2026-10-13T15:30:00.000Z",
+      "bookingId": "RTB-XP8A8",
+      "therapistId": "th-lead",
+      "service": "couple-therapy",
+      "rating": 5,
+      "heard": 5,
+      "recommend": "yes",
+      "comment": "We both felt listened to, which hasn't happened before. Thank you.",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-5W77Z",
+      "createdAt": "2026-10-15T15:30:00.000Z",
+      "bookingId": "RTB-5W77Z",
+      "therapistId": "th-associate",
+      "service": "quick-clarity-connect",
+      "rating": 4,
+      "heard": 5,
+      "recommend": "yes",
+      "comment": "Short but really useful. I know what to work on now.",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-788VF",
+      "createdAt": "2026-10-16T15:30:00.000Z",
+      "bookingId": "RTB-788VF",
+      "therapistId": "th-lead",
+      "service": "couple-therapy",
+      "rating": 5,
+      "heard": 4,
+      "recommend": "yes",
+      "comment": "",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-792E8",
+      "createdAt": "2026-10-16T15:30:00.000Z",
+      "bookingId": "RTB-792E8",
+      "therapistId": "th-lead",
+      "service": "individual-therapy",
+      "rating": 5,
+      "heard": 5,
+      "recommend": "yes",
+      "comment": "The breathing exercise has helped me sleep better.",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-DPUJR",
+      "createdAt": "2026-10-21T15:30:00.000Z",
+      "bookingId": "RTB-DPUJR",
+      "therapistId": "th-lead",
+      "service": "individual-therapy",
+      "rating": 3,
+      "heard": 4,
+      "recommend": "maybe",
+      "comment": "The video kept freezing in the second half, so it felt rushed.",
+      "contactMe": true,
+      "handled": false,
+      "demo": true
+    },
+    {
+      "id": "FB-7MLT6",
+      "createdAt": "2026-10-27T15:30:00.000Z",
+      "bookingId": "RTB-7MLT6",
+      "therapistId": "th-lead",
+      "service": "quick-clarity-connect",
+      "rating": 4,
+      "heard": 4,
+      "recommend": "yes",
+      "comment": "",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-SH7AX",
+      "createdAt": "2026-10-29T15:30:00.000Z",
+      "bookingId": "RTB-SH7AX",
+      "therapistId": "th-associate",
+      "service": "quick-clarity-connect",
+      "rating": 5,
+      "heard": 5,
+      "recommend": "yes",
+      "comment": "Very warm and calm. Booking a full session next.",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-WXY97",
+      "createdAt": "2026-11-10T15:30:00.000Z",
+      "bookingId": "RTB-WXY97",
+      "therapistId": "th-lead",
+      "service": "couple-therapy",
+      "rating": 4,
+      "heard": 5,
+      "recommend": "yes",
+      "comment": "",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-NR3QN",
+      "createdAt": "2026-11-12T15:30:00.000Z",
+      "bookingId": "RTB-NR3QN",
+      "therapistId": "th-associate",
+      "service": "quick-clarity-connect",
+      "rating": 5,
+      "heard": 5,
+      "recommend": "yes",
+      "comment": "I was nervous about starting therapy and this made it easy.",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-SCABN",
+      "createdAt": "2026-11-13T15:30:00.000Z",
+      "bookingId": "RTB-SCABN",
+      "therapistId": "th-lead",
+      "service": "individual-therapy",
+      "rating": 5,
+      "heard": 5,
+      "recommend": "yes",
+      "comment": "",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-FK3C3",
+      "createdAt": "2026-11-21T15:30:00.000Z",
+      "bookingId": "RTB-FK3C3",
+      "therapistId": "th-associate",
+      "service": "individual-therapy",
+      "rating": 4,
+      "heard": 4,
+      "recommend": "maybe",
+      "comment": "Helpful. Would like a few more practical exercises.",
+      "contactMe": false,
+      "handled": false,
+      "demo": true
+    },
+    {
+      "id": "FB-LJBK7",
+      "createdAt": "2026-11-23T15:30:00.000Z",
+      "bookingId": "RTB-LJBK7",
+      "therapistId": "th-lead",
+      "service": "individual-therapy",
+      "rating": 5,
+      "heard": 5,
+      "recommend": "yes",
+      "comment": "",
+      "contactMe": false,
+      "handled": true,
+      "demo": true
+    },
+    {
+      "id": "FB-STCMT",
+      "createdAt": "2026-12-02T15:30:00.000Z",
+      "bookingId": "RTB-STCMT",
+      "therapistId": "th-lead",
+      "service": "individual-therapy",
+      "rating": 4,
+      "heard": 5,
+      "recommend": "yes",
+      "comment": "",
+      "contactMe": false,
+      "handled": false,
+      "demo": true
+    }
+  ]
+}

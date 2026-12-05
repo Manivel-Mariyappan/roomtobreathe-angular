@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SITE } from '../data/content';
+import { Analytics } from '../core/analytics';
 import { Catalog } from '../core/catalog';
 import { Icon } from '../shared/icon';
 
@@ -13,6 +14,7 @@ import { Icon } from '../shared/icon';
 export class Footer {
   protected readonly site = SITE;
   protected readonly catalog = inject(Catalog);
+  protected readonly analytics = inject(Analytics);
   protected readonly services = this.catalog.services;
   protected readonly year = new Date().getFullYear();
   protected readonly socials = Object.entries(SITE.social).filter(([, url]) => !!url);

@@ -118,7 +118,9 @@
     a.oldEnquiries.length ||
     a.followUps.length ||
     a.noConsent.length ||
-    a.nextVisits.length
+    a.nextVisits.length ||
+    a.waitlist.length ||
+    a.contactMe.length
   ) {
     <div class="card border-0 shadow-sm mb-3">
       <div class="card-body">
@@ -181,6 +183,20 @@
               <span class="badge text-bg-primary">Enquiries</span>
               <a routerLink="/admin/enquiries">{{ a.oldEnquiries.length }} enquiries</a>
               have been waiting more than a day.
+            </li>
+          }
+          @if (a.waitlist.length) {
+            <li>
+              <span class="badge text-bg-info">Waitlist</span>
+              <a routerLink="/admin/waitlist">{{ a.waitlist.length }} on the waitlist</a>
+              now have a matching open time. Offer it before someone else books it.
+            </li>
+          }
+          @if (a.contactMe.length) {
+            <li>
+              <span class="badge text-bg-warning">Feedback</span>
+              <a routerLink="/admin/feedback">{{ a.contactMe.length }} client(s)</a>
+              asked to be contacted after their session.
             </li>
           }
         </ul>

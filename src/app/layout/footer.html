@@ -84,6 +84,15 @@
         <li><a routerLink="/booking-policy">Booking policy</a></li>
         <li><a routerLink="/consent">Consent to therapy</a></li>
         <li><a routerLink="/privacy-policy">Privacy policy</a></li>
+        <li>
+          <button
+            type="button"
+            class="btn btn-link p-0 small footer-link"
+            (click)="analytics.reopen()"
+          >
+            Cookie settings
+          </button>
+        </li>
         <li><a routerLink="/contact-us">Contact</a></li>
       </ul>
     </div>

@@ -299,9 +299,28 @@
                 [placeholder]="price() || 'Amount'"
               />
             </div>
-            <div class="form-text">Standard fee {{ formatInr(price()) }}</div>
+            <div class="form-text">
+              Standard fee {{ formatInr(price()) }}
+              @if (booking?.discount; as d) {
+                · code {{ d.code }} took {{ formatInr(d.amount) }} off
+              }
+            </div>
           </div>
-          @if (isPaid()) {
+          @if (packageUsed()) {
+            <div class="col-sm-6 d-flex align-items-end">
+              <div class="small">
+                <span class="badge rounded-pill text-bg-success">Package</span>
+                Paid with {{ packageUsed() }}
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm p-0 ms-1 align-baseline"
+                  (click)="stopUsingPackage()"
+                >
+                  Undo
+                </button>
+              </div>
+            </div>
+          } @else if (isPaid()) {
             <div class="col-sm-6">
               <label class="form-label" for="b-method">
                 Method
@@ -332,6 +351,20 @@
             </div>
           }
         </div>
+        @if (!packageUsed() && availablePackage(); as p) {
+          <div
+            class="alert alert-info small py-2 mt-3 mb-0 d-flex flex-wrap align-items-center gap-2"
+          >
+            This client has package {{ p.id }} with {{ packageLeft() }} session(s) left.
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary ms-auto"
+              (click)="usePackage()"
+            >
+              Use a package session
+            </button>
+          </div>
+        }
         @if (booking?.payment?.paidAt) {
           <div card-footer>Paid {{ formatDateTime(booking!.payment.paidAt) }}</div>
         }
@@ -355,6 +388,17 @@
             >
               Call
             </a>
+            @if (booking.status === 'completed' && !feedback()) {
+              <a
+                class="btn btn-sm btn-outline-primary"
+                [href]="feedbackLink()"
+                target="_blank"
+                rel="noopener"
+                (click)="feedbackAsked()"
+              >
+                {{ booking.feedbackAskedAt ? 'Ask for feedback again' : 'Ask for feedback' }}
+              </a>
+            }
             @if (booking.meetingLink) {
               <a
                 class="btn btn-sm btn-outline-secondary"
@@ -366,6 +410,17 @@
               </a>
             }
           </div>
+          @if (access.seesSessionNotes() && feedback(); as f) {
+            <p class="small mt-3 mb-0">
+              <span class="text-warning">
+                {{ '★'.repeat(f.rating) }}{{ '☆'.repeat(5 - f.rating) }}
+              </span>
+              Feedback received
+              @if (f.comment) {
+                : "{{ f.comment }}"
+              }
+            </p>
+          }
           <div card-footer>
             Booked {{ formatDateTime(booking.createdAt) }} via
             {{ booking.source === 'admin' ? 'admin' : 'website' }}

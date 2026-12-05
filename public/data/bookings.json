@@ -25,7 +25,8 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-10-13T13:00:00.000Z"
   },
   {
     "id": "RTB-5W77Z",
@@ -53,7 +54,8 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-10-15T13:00:00.000Z"
   },
   {
     "id": "RTB-788VF",
@@ -81,7 +83,8 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-10-16T13:00:00.000Z"
   },
   {
     "id": "RTB-792E8",
@@ -109,7 +112,8 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-10-16T13:00:00.000Z"
   },
   {
     "id": "RTB-QA9MS",
@@ -176,7 +180,7 @@
     "date": "2026-10-21",
     "time": "14:00",
     "minutes": 60,
-    "amount": 2000,
+    "amount": 1800,
     "name": "Karthik S.",
     "email": "karthik.demo@example.com",
     "phone": "+91 90000 01003",
@@ -193,7 +197,12 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-10-21T13:00:00.000Z",
+    "discount": {
+      "code": "WELCOME10",
+      "amount": 200
+    }
   },
   {
     "id": "RTB-VPQXN",
@@ -249,7 +258,8 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-10-27T13:00:00.000Z"
   },
   {
     "id": "RTB-SH7AX",
@@ -277,7 +287,8 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-10-29T13:00:00.000Z"
   },
   {
     "id": "RTB-U777H",
@@ -288,7 +299,7 @@
     "date": "2026-11-04",
     "time": "10:00",
     "minutes": 60,
-    "amount": 3000,
+    "amount": 2550,
     "name": "Farhan A.",
     "email": "farhan.demo@example.com",
     "phone": "+91 90000 01031",
@@ -305,7 +316,11 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "discount": {
+      "code": "DIWALI15",
+      "amount": 450
+    }
   },
   {
     "id": "RTB-KMK8H",
@@ -361,7 +376,8 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-11-10T13:00:00.000Z"
   },
   {
     "id": "RTB-NR3QN",
@@ -372,7 +388,7 @@
     "date": "2026-11-12",
     "time": "16:00",
     "minutes": 30,
-    "amount": 1500,
+    "amount": 1000,
     "name": "Nisha K.",
     "email": "nisha.demo@example.com",
     "phone": "+91 90000 01008",
@@ -389,7 +405,12 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-11-12T13:00:00.000Z",
+    "discount": {
+      "code": "DRRAO500",
+      "amount": 500
+    }
   },
   {
     "id": "RTB-SCABN",
@@ -400,7 +421,7 @@
     "date": "2026-11-13",
     "time": "17:00",
     "minutes": 60,
-    "amount": 2000,
+    "amount": 0,
     "name": "Lakshmi V.",
     "email": "lakshmi.demo@example.com",
     "phone": "+91 90000 01020",
@@ -410,14 +431,16 @@
     "status": "completed",
     "payment": {
       "status": "paid",
-      "method": "razorpay",
-      "reference": "pay_DEMONVVPU6MTYB",
+      "method": "package",
+      "reference": "PKG-LAK6V",
       "paidAt": "2026-11-10T10:19:00+05:30"
     },
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-11-13T13:00:00.000Z",
+    "packageId": "PKG-LAK6V"
   },
   {
     "id": "RTB-DHQD3",
@@ -428,7 +451,7 @@
     "date": "2026-11-20",
     "time": "11:30",
     "minutes": 60,
-    "amount": 2000,
+    "amount": 1600,
     "name": "Diya R.",
     "email": "diya.demo@example.com",
     "phone": "+91 90000 01000",
@@ -445,7 +468,11 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "discount": {
+      "code": "STUDENT20",
+      "amount": 400
+    }
   },
   {
     "id": "RTB-FK3C3",
@@ -477,7 +504,8 @@
     "nextVisit": {
       "date": "2026-12-05",
       "notes": "Review the sleep diary. She asked to try fortnightly sessions from January."
-    }
+    },
+    "feedbackAskedAt": "2026-11-21T13:00:00.000Z"
   },
   {
     "id": "RTB-LJBK7",
@@ -505,7 +533,8 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "feedbackAskedAt": "2026-11-23T13:00:00.000Z"
   },
   {
     "id": "RTB-STCMT",
@@ -537,7 +566,8 @@
     "nextVisit": {
       "date": "2026-12-19",
       "notes": "Check progress with exam anxiety plan."
-    }
+    },
+    "feedbackAskedAt": "2026-12-02T13:00:00.000Z"
   },
   {
     "id": "RTB-NEP6L",
@@ -580,7 +610,7 @@
     "date": "2026-12-05",
     "time": "11:30",
     "minutes": 60,
-    "amount": 2000,
+    "amount": 0,
     "name": "Lakshmi V.",
     "email": "lakshmi.demo@example.com",
     "phone": "+91 90000 01015",
@@ -590,14 +620,15 @@
     "status": "confirmed",
     "payment": {
       "status": "paid",
-      "method": "razorpay",
-      "reference": "pay_DEMOHKZKSJ7QG3",
+      "method": "package",
+      "reference": "PKG-LAK6V",
       "paidAt": "2026-11-27T09:16:00+05:30"
     },
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "packageId": "PKG-LAK6V"
   },
   {
     "id": "RTB-GJ5NP",
@@ -664,7 +695,7 @@
     "date": "2026-12-19",
     "time": "10:00",
     "minutes": 60,
-    "amount": 2000,
+    "amount": 0,
     "name": "Karthik S.",
     "email": "karthik.demo@example.com",
     "phone": "+91 90000 01032",
@@ -674,13 +705,14 @@
     "status": "confirmed",
     "payment": {
       "status": "paid",
-      "method": "razorpay",
-      "reference": "pay_DEMO6T2PPEFKSZ",
+      "method": "package",
+      "reference": "PKG-KAR10",
       "paidAt": "2026-12-10T08:21:00+05:30"
     },
     "meetingLink": "https://meet.google.com/demo-link",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "packageId": "PKG-KAR10"
   }
 ]

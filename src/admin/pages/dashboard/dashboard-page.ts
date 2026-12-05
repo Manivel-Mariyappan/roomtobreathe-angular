@@ -10,6 +10,7 @@ import {
   therapistDays,
   todayIST,
 } from '../../../app/core/availability';
+import { waitMatches } from '../../../app/core/growth';
 import { BookingRecord } from '../../../app/data/models';
 import { BOOKING_STATUS, formatInr } from '../../core/labels';
 import { Lookups } from '../../core/lookups';
@@ -132,6 +133,20 @@ export class DashboardPage {
       followUps: this.enquiries().filter(
         (e) => e.status !== 'archived' && !!e.followUp && e.followUp <= t,
       ),
+      // people waiting for a time that is now free
+      waitlist: this.access.can('waitlist')
+        ? this.store.waitlist().filter((w) => {
+            const s = this.store.settings();
+            const minutes = this.store.services().find((x) => x.slug === w.service)?.minutes ?? 60;
+            return (
+              w.status === 'waiting' &&
+              !!s &&
+              waitMatches(w, s, this.store.therapists(), this.store.bookings(), minutes, 1).length >
+                0
+            );
+          })
+        : [],
+      contactMe: this.access.feedback().filter((f) => f.contactMe && !f.handled),
       // a next visit was suggested, it's (nearly) time, and nothing is booked yet
       nextVisits: all.filter(
         (b) =>

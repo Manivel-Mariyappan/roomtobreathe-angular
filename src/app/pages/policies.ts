@@ -113,13 +113,25 @@ export class ConsentPage {
             Booking and payment records. Payments are processed by Razorpay; card and UPI details
             are handled by Razorpay and are never stored by us.
           </li>
-          <li>Basic, anonymised website usage data, used to improve the site.</li>
+          <li>
+            If you accept analytics cookies: which pages are visited and roughly where visitors came
+            from (for example Google or Instagram), counted without your name or anything you type.
+          </li>
         </ul>
         <h2>How we use it</h2>
         <p>
           We use your information only to respond to enquiries, arrange and provide therapy, manage
           bookings and payments, and meet our legal and professional obligations. We never sell your
           data or use it for advertising.
+        </p>
+        <h2 id="cookies">Cookies and analytics</h2>
+        <p>
+          The website works without any analytics. When you first visit we ask whether we may count
+          your visit. If you say no, nothing is recorded. If you accept, we store a small note in
+          your browser so we count you once per visit, and we add up page views, where visits came
+          from and how many people start and finish a booking. We use this only to improve the
+          website. You can change your choice at any time with "Cookie settings" at the bottom of
+          every page.
         </p>
         <h2>Confidentiality</h2>
         <p>

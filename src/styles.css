@@ -1799,3 +1799,116 @@ a {
     display: none;
   }
 }
+
+/* ---------- cookie banner ---------- */
+.cookie-banner {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 1030;
+  max-width: 34rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--rtb-line);
+  border-radius: 1rem;
+  background: #fff;
+  color: var(--rtb-ink-soft);
+  font-size: 0.92rem;
+  box-shadow: 0 14px 40px rgba(6, 42, 32, 0.16);
+}
+@media (max-width: 575.98px) {
+  .cookie-banner {
+    right: 1rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+.site-footer .footer-link {
+  color: var(--rtb-sage-200);
+  text-decoration: none;
+  vertical-align: baseline;
+}
+.site-footer .footer-link:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* ---------- booking: codes and waitlist ---------- */
+.code-box {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 26rem;
+}
+.code-applied {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: var(--rtb-sage-100);
+  color: var(--rtb-green-800);
+  font-size: 0.9rem;
+}
+.fee-was {
+  color: var(--rtb-muted);
+  text-decoration: line-through;
+  margin-right: 0.35rem;
+}
+.waitlist-box {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1px dashed var(--rtb-line);
+  border-radius: 1rem;
+  background: var(--rtb-cream-50);
+}
+.check-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.check-pills label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--rtb-line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.check-pills input:checked + span {
+  color: var(--rtb-green-800);
+  font-weight: 600;
+}
+
+/* ---------- feedback page ---------- */
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.rating label {
+  min-width: 3rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--rtb-line);
+  border-radius: 0.75rem;
+  background: #fff;
+  text-align: center;
+  cursor: pointer;
+}
+.rating input {
+  position: absolute;
+  opacity: 0;
+}
+.rating input:checked + label {
+  border-color: var(--rtb-green-800);
+  background: var(--rtb-green-800);
+  color: #fff;
+}
+.rating input:focus-visible + label {
+  outline: 3px solid var(--rtb-clay-500);
+  outline-offset: 2px;
+}

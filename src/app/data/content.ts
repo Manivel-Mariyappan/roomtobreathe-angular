@@ -30,6 +30,8 @@ export const SITE: Site = {
     youtube: '',
   },
   formEndpoint: '',
+  // optional: a GA4 id such as 'G-XXXXXXX'; visits are also counted in the admin Reports
+  analyticsId: '',
   freeIntroCall: false,
 };
 
@@ -74,6 +76,7 @@ export const THERAPISTS: Therapist[] = [
     daysOff: [],
     active: true,
     order: 1,
+    payoutPercent: 0, // the owner, so no payout
   },
   {
     id: 'th-associate',
@@ -100,6 +103,7 @@ export const THERAPISTS: Therapist[] = [
     daysOff: [],
     active: true,
     order: 2,
+    payoutPercent: 60, // associate keeps 60% of each session fee
   },
 ];
 

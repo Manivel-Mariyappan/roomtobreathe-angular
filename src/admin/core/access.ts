@@ -9,6 +9,10 @@ export type Area =
   | 'bookings'
   | 'enquiries'
   | 'availability'
+  | 'waitlist'
+  | 'offers'
+  | 'feedback'
+  | 'reports'
   | 'services'
   | 'therapists'
   | 'settings'
@@ -18,26 +22,32 @@ export type Area =
 //  Owner: everything.
 //  Front desk: scheduling for everyone, enquiries; no money settings, catalogue or accounts,
 //    and not the therapists' notes for the next visit.
-//  Therapist: only their own sessions, their own hours and their own clients' history.
+//  Therapist: only their own sessions, their own hours, their own clients' history and the
+//    feedback on their own sessions.
+//  Reports (money, payouts) stay with the owner.
 const AREAS: Record<AdminRole, Area[]> = {
   Owner: [
     'dashboard',
     'bookings',
     'enquiries',
     'availability',
+    'waitlist',
+    'offers',
+    'feedback',
+    'reports',
     'services',
     'therapists',
     'settings',
     'users',
   ],
-  'Front desk': ['dashboard', 'bookings', 'enquiries', 'availability'],
-  Therapist: ['dashboard', 'bookings', 'availability'],
+  'Front desk': ['dashboard', 'bookings', 'enquiries', 'availability', 'waitlist', 'offers'],
+  Therapist: ['dashboard', 'bookings', 'availability', 'feedback'],
 };
 
 export const ROLE_SUMMARY: Record<AdminRole, string> = {
-  Owner: 'Owner: everything, including payments, services, therapists and users',
-  'Front desk': 'Front desk: bookings, enquiries and availability for everyone',
-  Therapist: 'Therapist: only their own sessions, hours and client history',
+  Owner: 'Owner: everything, including payments, reports, services, therapists and users',
+  'Front desk': 'Front desk: bookings, enquiries, waitlist, packages and availability for everyone',
+  Therapist: 'Therapist: only their own sessions, hours, client history and feedback',
 };
 
 // In this phase the checks run in the browser, which keeps honest people out of the wrong
@@ -71,6 +81,12 @@ export class Access {
     const scope = this.therapistScope();
     const all = this.store.therapists();
     return scope ? all.filter((t) => t.id === scope) : all;
+  });
+
+  readonly feedback = computed(() => {
+    const scope = this.therapistScope();
+    const all = this.store.feedback();
+    return scope ? all.filter((f) => f.therapistId === scope) : all;
   });
 
   can(area: Area): boolean {

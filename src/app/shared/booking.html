@@ -37,17 +37,27 @@
           }
         </p>
         <p class="m-0" style="max-width: 36rem">
-          @if (d.via === 'paid') {
-            Thank you. Your payment of
-            <strong>{{ inr(service()?.price ?? 0) }}</strong>
-            was received and your session is confirmed.
+          @if (d.via === 'package') {
+            Thank you. Your session is confirmed and one session was taken from your package.
+            @if (d.mode === 'online') {
+              We will email your secure video link before the session.
+            }
+          } @else if (d.via === 'paid') {
+            Thank you.
+            @if (d.amount) {
+              Your payment of
+              <strong>{{ inr(d.amount) }}</strong>
+              was received and your session is confirmed.
+            } @else {
+              Your session is confirmed.
+            }
             @if (d.mode === 'online') {
               We will email your secure video link before the session.
             }
           } @else {
             Thank you. We have saved your booking request. Your appointment is confirmed once the
             session fee of
-            <strong>{{ inr(service()?.price ?? 0) }}</strong>
+            <strong>{{ inr(d.amount) }}</strong>
             is paid.
             @if (!d.pay) {
               We will send you a secure payment link by email.
@@ -70,7 +80,7 @@
             </div>
           </div>
         }
-        @if (d.via !== 'paid' && upi()) {
+        @if (d.via === 'request' && upi()) {
           <p class="m-0">
             You can also pay by UPI to
             <strong>{{ upi() }}</strong>
@@ -80,9 +90,9 @@
           </p>
         }
         <div class="d-flex flex-wrap justify-content-center gap-2">
-          @if (d.via !== 'paid' && d.pay) {
+          @if (d.via === 'request' && d.pay) {
             <a class="btn btn-accent" [href]="d.pay" target="_blank" rel="noopener">
-              Pay {{ inr(service()?.price ?? 0) }} securely
+              Pay {{ inr(d.amount) }} securely
             </a>
           }
           @if (d.ics) {
@@ -246,6 +256,137 @@
                     <p class="invalid-msg">Please choose a time.</p>
                   }
                 </fieldset>
+              }
+              @if (ready() && form.controls.service.value) {
+                @if (waitDone()) {
+                  <div class="waitlist-box" role="status">
+                    <strong>You're on the waitlist.</strong>
+                    We'll message you on WhatsApp or email as soon as a time that suits you opens
+                    up.
+                  </div>
+                } @else if (!waitOpen()) {
+                  <p class="small mt-3 mb-0">
+                    None of these times work for you?
+                    <button
+                      type="button"
+                      class="btn btn-link btn-sm p-0 align-baseline"
+                      (click)="openWaitlist()"
+                    >
+                      Join the waitlist
+                    </button>
+                  </p>
+                } @else {
+                  <div
+                    class="waitlist-box"
+                    [formGroup]="waitForm"
+                    (keydown.enter)="$event.preventDefault()"
+                  >
+                    <h3 class="h6 mb-1">Join the waitlist</h3>
+                    <p class="small text-muted-rtb mb-3">
+                      Tell us when suits you for {{ service()?.name }} and we'll get in touch when a
+                      time opens up. There's nothing to pay until you book.
+                    </p>
+                    <div class="row g-2">
+                      <div class="col-md-4">
+                        <label class="form-label small" for="w-name">Name *</label>
+                        <input
+                          id="w-name"
+                          class="form-control"
+                          formControlName="name"
+                          autocomplete="name"
+                          [class.is-invalid]="waitInvalid('name')"
+                        />
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label small" for="w-email">Email *</label>
+                        <input
+                          id="w-email"
+                          type="email"
+                          class="form-control"
+                          formControlName="email"
+                          autocomplete="email"
+                          [class.is-invalid]="waitInvalid('email')"
+                        />
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label small" for="w-phone">Phone or WhatsApp *</label>
+                        <input
+                          id="w-phone"
+                          type="tel"
+                          class="form-control"
+                          formControlName="phone"
+                          autocomplete="tel"
+                          [class.is-invalid]="waitInvalid('phone')"
+                        />
+                      </div>
+                      <div class="col-12">
+                        <span class="form-label small d-block">
+                          Days that suit you (leave empty for any)
+                        </span>
+                        <div class="check-pills" role="group" aria-label="Days that suit you">
+                          @for (d of weekdays; track d.id) {
+                            <label>
+                              <input
+                                type="checkbox"
+                                [checked]="waitForm.controls.days.value.includes(d.id)"
+                                (change)="toggle('days', d.id, $any($event.target).checked)"
+                              />
+                              <span>{{ d.label }}</span>
+                            </label>
+                          }
+                        </div>
+                      </div>
+                      <div class="col-12">
+                        <span class="form-label small d-block">Times that suit you</span>
+                        <div class="check-pills" role="group" aria-label="Times that suit you">
+                          @for (t of waitTimes; track t.id) {
+                            <label>
+                              <input
+                                type="checkbox"
+                                [checked]="waitForm.controls.times.value.includes(t.id)"
+                                (change)="toggle('times', t.id, $any($event.target).checked)"
+                              />
+                              <span>{{ t.label }}</span>
+                            </label>
+                          }
+                        </div>
+                      </div>
+                      <div class="col-12">
+                        <label class="form-label small" for="w-notes">
+                          Anything else? (optional)
+                        </label>
+                        <input
+                          id="w-notes"
+                          class="form-control"
+                          formControlName="notes"
+                          placeholder="e.g. only after 6 pm on weekdays"
+                        />
+                      </div>
+                    </div>
+                    @if (waitForm.invalid && waitForm.touched) {
+                      <p class="invalid-msg small mt-2 mb-0">
+                        Please add your name, email and phone.
+                      </p>
+                    }
+                    <div class="d-flex gap-2 mt-3">
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        [disabled]="waitSending()"
+                        (click)="joinWaitlist()"
+                      >
+                        Join the waitlist
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-outline-primary btn-sm"
+                        (click)="waitOpen.set(false)"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                }
               }
             </div>
           }
@@ -449,7 +590,12 @@
                 </div>
                 <div>
                   <dt>Fee</dt>
-                  <dd>{{ inr(service()?.price ?? 0) }}</dd>
+                  <dd>
+                    @if (applied()) {
+                      <span class="fee-was">{{ inr(service()?.price ?? 0) }}</span>
+                    }
+                    {{ inr(price()) }}
+                  </dd>
                 </div>
                 <div>
                   <dt>Name</dt>
@@ -464,6 +610,42 @@
                   <dd>{{ form.controls.phone.value }}</dd>
                 </div>
               </dl>
+              <div class="mb-3">
+                @if (applied(); as a) {
+                  <span class="code-applied">
+                    {{ a.label }}
+                    <button
+                      type="button"
+                      class="btn-close btn-close-sm"
+                      style="font-size: 0.6rem"
+                      aria-label="Remove code"
+                      (click)="clearCode()"
+                    ></button>
+                  </span>
+                } @else {
+                  <label class="form-label small mb-1" for="b-code">
+                    Discount or package code (optional)
+                  </label>
+                  <div class="code-box">
+                    <input
+                      id="b-code"
+                      class="form-control"
+                      autocomplete="off"
+                      placeholder="e.g. WELCOME10 or PKG-ABC12"
+                      [class.is-invalid]="!!codeError()"
+                      [value]="code()"
+                      (input)="code.set($any($event.target).value); codeError.set('')"
+                      (keydown.enter)="$event.preventDefault(); applyCode()"
+                    />
+                    <button type="button" class="btn btn-outline-primary" (click)="applyCode()">
+                      Apply
+                    </button>
+                  </div>
+                  @if (codeError()) {
+                    <div class="invalid-msg small mt-1" role="alert">{{ codeError() }}</div>
+                  }
+                }
+              </div>
               @if (keyId() && keyId().startsWith('rzp_test_')) {
                 <p class="small text-muted-rtb mb-2">
                   <span class="badge text-bg-warning">Test mode</span>
@@ -497,11 +679,13 @@
             {{
               sending()
                 ? 'Please wait…'
-                : keyId()
-                  ? pending()
-                    ? 'Try payment again'
-                    : 'Pay ' + inr(service()?.price ?? 0) + ' and confirm'
-                  : 'Request booking'
+                : applied()?.kind === 'package' || price() === 0
+                  ? 'Confirm booking'
+                  : keyId()
+                    ? pending()
+                      ? 'Try payment again'
+                      : 'Pay ' + inr(price()) + ' and confirm'
+                    : 'Request booking'
             }}
             <app-icon name="arrow" />
           </button>

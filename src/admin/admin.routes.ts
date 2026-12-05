@@ -55,6 +55,32 @@ export const ADMIN_ROUTES: Routes = [
             ...page('Enquiries'),
           },
           {
+            path: 'waitlist',
+            canActivate: [areaGuard('waitlist')],
+            loadComponent: () =>
+              import('./pages/waitlist/waitlist-page').then((m) => m.WaitlistPage),
+            ...page('Waitlist'),
+          },
+          {
+            path: 'offers',
+            canActivate: [areaGuard('offers')],
+            loadComponent: () => import('./pages/offers/offers-page').then((m) => m.OffersPage),
+            ...page('Packages and discount codes'),
+          },
+          {
+            path: 'feedback',
+            canActivate: [areaGuard('feedback')],
+            loadComponent: () =>
+              import('./pages/feedback/feedback-page').then((m) => m.FeedbackPage),
+            ...page('Client feedback'),
+          },
+          {
+            path: 'reports',
+            canActivate: [areaGuard('reports')],
+            loadComponent: () => import('./pages/reports/reports-page').then((m) => m.ReportsPage),
+            ...page('Reports'),
+          },
+          {
             path: 'services',
             canActivate: [areaGuard('services')],
             loadComponent: () =>

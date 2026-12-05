@@ -17,6 +17,7 @@ import {
 import { NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-select';
 import { DataStore } from '../../../app/core/data-store';
 import { DAY_KEYS, clash, fmtDate, fmtTime, todayIST } from '../../../app/core/availability';
+import { creditsLeft, packageState } from '../../../app/core/growth';
 import { CONSENT_VERSION } from '../../../app/data/content';
 import {
   BookingRecord,
@@ -241,6 +242,68 @@ export class BookingForm implements OnInit {
   readonly price = computed(() => this.service()?.price ?? 0);
   readonly isPaid = computed(() => this.value().paymentStatus !== 'unpaid');
 
+  // paid with a credit from one of the client's packages
+  readonly packageUsed = signal('');
+  // a package this client could use for this service
+  readonly availablePackage = computed(() => {
+    const v = this.value();
+    const client = { email: v.email ?? '', phone: v.mobile ?? '' };
+    const date = fromStruct(v.date) || todayIST();
+    return this.store
+      .clientPackages()
+      .find(
+        (p) =>
+          p.service === v.service &&
+          sameClient(client, p) &&
+          packageState(p, this.store.bookings()) === 'active' &&
+          p.expires >= date,
+      );
+  });
+  readonly packageLeft = computed(() => {
+    const p = this.availablePackage();
+    return p ? creditsLeft(p, this.store.bookings()) : 0;
+  });
+  readonly feedback = computed(() =>
+    this.booking ? this.store.feedback().find((f) => f.bookingId === this.booking!.id) : undefined,
+  );
+
+  usePackage(): void {
+    const p = this.availablePackage();
+    if (!p) return;
+    this.packageUsed.set(p.id);
+    this.form.patchValue({
+      amount: 0,
+      paymentStatus: 'paid',
+      paymentMethod: 'package',
+      paymentReference: p.id,
+    });
+  }
+
+  stopUsingPackage(): void {
+    this.packageUsed.set('');
+    this.form.patchValue({
+      amount: this.price(),
+      paymentStatus: 'unpaid',
+      paymentMethod: null,
+      paymentReference: '',
+    });
+  }
+
+  // the link opens our feedback page for this session
+  feedbackLink(): string {
+    const b = this.booking!;
+    const url = new URL(`feedback?ref=${b.id}`, document.baseURI).href;
+    const text = `Hello ${b.name.split(' ')[0]}, thank you for your session with Room to Breathe. If you have two minutes, we'd value your honest feedback. It goes only to the practice: ${url}`;
+    return `https://wa.me/91${tenDigits(b.phone)}?text=${encodeURIComponent(text)}`;
+  }
+
+  async feedbackAsked(): Promise<void> {
+    const b = this.booking!;
+    this.booking = await this.store.updateBooking(b.id, {
+      feedbackAskedAt: new Date().toISOString(),
+    });
+  }
+
   // greys out blocked days in the calendar
   readonly markBlocked = (d: NgbDateStruct) => {
     const iso = fromStruct(d);
@@ -252,6 +315,7 @@ export class BookingForm implements OnInit {
 
   ngOnInit(): void {
     const b = this.booking;
+    this.packageUsed.set(b?.packageId ?? '');
     if (b) {
       this.form.patchValue({
         service: b.service,
@@ -298,6 +362,8 @@ export class BookingForm implements OnInit {
           sessionFor: f.sessionFor || 'Myself',
           firstSession: f.firstSession ?? true,
           amount: f.amount ?? '',
+          // e.g. a time offered to someone on the waitlist
+          time: f.time || null,
         }),
       });
     }
@@ -401,6 +467,7 @@ export class BookingForm implements OnInit {
           ? { date: fromStruct(v.nextVisitDate), notes: v.nextVisitNotes.trim() }
           : undefined,
       enquiryId: this.booking?.enquiryId ?? this.prefill?.enquiryId,
+      packageId: this.packageUsed() || undefined,
       intake: this.intake(v.emergencyName, v.emergencyPhone),
       adminNotes: v.adminNotes.trim(),
       payment: {

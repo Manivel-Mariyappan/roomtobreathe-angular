@@ -10,6 +10,7 @@ export interface Site {
   country: string;
   hours: string;
   formEndpoint: string;
+  analyticsId: string; // Google Analytics 4 id (G-...), loaded only after cookie consent
   freeIntroCall: boolean;
   social: { instagram: string; linkedin: string; facebook: string; youtube: string };
 }
@@ -29,6 +30,8 @@ export interface Therapist {
   daysOff: BlockedDate[];
   active: boolean;
   order: number;
+  // share of the session fee paid to the therapist, for the payouts report (0 for the owner)
+  payoutPercent?: number;
 }
 export interface Service {
   slug: string;
@@ -122,7 +125,7 @@ export interface BookingRecord {
   status: BookingStatus;
   payment: {
     status: PaymentStatus;
-    method: 'razorpay' | 'upi' | 'link' | 'manual' | '';
+    method: 'razorpay' | 'upi' | 'link' | 'manual' | 'package' | '';
     reference: string;
     paidAt: string;
   };
@@ -132,6 +135,9 @@ export interface BookingRecord {
   nextVisit?: { date: string; notes: string };
   enquiryId?: string; // booked from this enquiry
   intake?: Intake;
+  discount?: { code: string; amount: number }; // amount is what was taken off the fee
+  packageId?: string; // paid for with a credit from this client package
+  feedbackAskedAt?: string;
   source: 'website' | 'admin';
   demo?: boolean;
 }
@@ -195,7 +201,103 @@ export interface AdminUser {
   createdAt: string;
   passwordSha256: string; // demo only: replaced by server-side auth in Phase 2
 }
-export interface StoreData {
+
+/* ---------- Growth: packages, discount codes, waitlist, feedback, analytics ---------- */
+// a bundle the practice sells, e.g. 6 individual sessions paid upfront
+export interface SessionPackage {
+  id: string;
+  name: string;
+  service: string; // service slug the credits can be used for
+  sessions: number;
+  price: number; // total, INR
+  validDays: number; // from the day it is bought
+  active: boolean;
+  note: string;
+}
+// a package bought by a client; each booking paid with it uses one credit
+export interface ClientPackage {
+  id: string; // e.g. PKG-7K3Q9, also the code the client types when booking
+  packageId: string;
+  service: string;
+  name: string;
+  email: string;
+  phone: string;
+  sessions: number;
+  amount: number;
+  boughtAt: string; // ISO timestamp
+  expires: string; // YYYY-MM-DD
+  payment: { status: PaymentStatus; method: string; reference: string; paidAt: string };
+  notes: string;
+  demo?: boolean;
+}
+export type DiscountType = 'percent' | 'flat';
+export interface DiscountCode {
+  code: string; // upper case, e.g. WELCOME10
+  type: DiscountType;
+  value: number; // percent off, or rupees off
+  services: string[]; // empty means every service
+  firstSessionOnly: boolean;
+  validFrom: string; // YYYY-MM-DD, '' = no start date
+  validTo: string; // YYYY-MM-DD, '' = no end date
+  maxUses: number; // 0 = no limit
+  active: boolean;
+  note: string; // who it is for, e.g. "Referral partner: Dr. Rao"
+}
+export type WaitTime = 'morning' | 'afternoon' | 'evening';
+export type WaitStatus = 'waiting' | 'offered' | 'booked' | 'closed';
+export interface WaitlistEntry {
+  id: string;
+  createdAt: string;
+  name: string;
+  email: string;
+  phone: string;
+  service: string;
+  therapistId: string; // '' = anyone
+  mode: SessionMode;
+  days: string[]; // mon..sun, empty = any day
+  times: WaitTime[]; // empty = any time
+  notes: string;
+  status: WaitStatus;
+  bookingId?: string;
+  comments?: AdminNote[];
+  source: 'website' | 'admin';
+  demo?: boolean;
+}
+export type Recommend = 'yes' | 'maybe' | 'no';
+// private feedback after a session; never published on the website
+export interface Feedback {
+  id: string;
+  createdAt: string;
+  bookingId: string;
+  therapistId: string;
+  service: string;
+  rating: number; // 1-5, how helpful the session felt
+  heard: number; // 1-5, felt heard and respected
+  recommend: Recommend;
+  comment: string;
+  contactMe: boolean; // the client would like the practice to get in touch
+  handled?: boolean;
+  demo?: boolean;
+}
+// visits are only counted for people who accepted analytics cookies
+export interface AnalyticsDay {
+  date: string; // YYYY-MM-DD (IST)
+  views: number;
+  visitors: number;
+  bookingStarts: number;
+  bookingsDone: number;
+  pages: Record<string, number>;
+  sources: Record<string, number>;
+}
+export interface GrowthData {
+  packages: SessionPackage[];
+  clientPackages: ClientPackage[];
+  discounts: DiscountCode[];
+  waitlist: WaitlistEntry[];
+  feedback: Feedback[];
+}
+
+export interface StoreData extends GrowthData {
   version: number;
   settings: StoreSettings;
   services: Service[];
@@ -203,4 +305,5 @@ export interface StoreData {
   bookings: BookingRecord[];
   enquiries: Enquiry[];
   users: AdminUser[];
+  analytics: AnalyticsDay[];
 }

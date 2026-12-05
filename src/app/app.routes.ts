@@ -56,6 +56,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/policies').then((m) => m.PrivacyPage),
       },
       {
+        path: 'feedback',
+        loadComponent: () => import('./pages/feedback').then((m) => m.FeedbackPage),
+      },
+      {
         path: 'careers',
         loadComponent: () => import('./pages/policies').then((m) => m.CareersPage),
       },

@@ -25,12 +25,15 @@ import {
   pickTherapist,
   slotStart,
 } from '../core/availability';
-import { BookingRecord, SessionMode, StoreSettings, Therapist } from '../data/models';
+import { BookingRecord, SessionMode, StoreSettings, Therapist, WaitTime } from '../data/models';
+import { Analytics } from '../core/analytics';
+import { CodeResult, WAIT_TIMES, WEEKDAYS, checkCode } from '../core/growth';
 import { Icon } from './icon';
 import { inr } from './util';
 
 type Done = {
-  via: 'paid' | 'request';
+  via: 'paid' | 'request' | 'package';
+  amount: number;
   mode: SessionMode;
   therapist: string;
   id: string;
@@ -90,6 +93,20 @@ export class BookingWizard {
   protected readonly done = signal<Done | null>(null);
   // saved but not paid yet (checkout closed), so a retry reuses it
   protected readonly pending = signal<BookingRecord | null>(null);
+  // discount or package code on the review step
+  protected readonly code = signal('');
+  protected readonly applied = signal<Extract<CodeResult, { kind: 'discount' | 'package' }> | null>(
+    null,
+  );
+  protected readonly codeError = signal('');
+  // "none of these times work" form
+  protected readonly waitTimes = WAIT_TIMES;
+  protected readonly weekdays = WEEKDAYS;
+  protected readonly waitOpen = signal(false);
+  protected readonly waitDone = signal(false);
+  protected readonly waitSending = signal(false);
+  private readonly analytics = inject(Analytics);
+  private startCounted = false;
 
   private readonly fb = inject(FormBuilder);
   private readonly forms = inject(FormService);
@@ -119,6 +136,15 @@ export class BookingWizard {
     consent: [false, Validators.requiredTrue],
     policy: [false, Validators.requiredTrue],
     _gotcha: [''],
+  });
+
+  protected readonly waitForm = this.fb.nonNullable.group({
+    name: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    phone: ['', [Validators.required, Validators.pattern(PHONE)]],
+    days: this.fb.nonNullable.control<string[]>([]),
+    times: this.fb.nonNullable.control<WaitTime[]>([]),
+    notes: [''],
   });
 
   constructor() {
@@ -214,6 +240,7 @@ export class BookingWizard {
   }
 
   protected onChoiceChanged() {
+    this.clearCode();
     this.fitChoices();
     this.form.controls.time.setValue('');
     this.refreshDays();
@@ -262,6 +289,7 @@ export class BookingWizard {
   }
 
   protected onServiceChosen() {
+    this.clearCode();
     this.fitChoices();
     if (this.step() === 0) this.go(1);
   }
@@ -278,6 +306,10 @@ export class BookingWizard {
   }
 
   protected go(n: number) {
+    if (n === 1 && !this.startCounted) {
+      this.startCounted = true;
+      this.analytics.event('booking_start');
+    }
     if (n === 1 && this.ready()) {
       this.fitChoices();
       this.refreshDays();
@@ -299,6 +331,103 @@ export class BookingWizard {
       requestAnimationFrame(() =>
         (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>(sel)?.focus(),
       );
+  }
+
+  // what the client pays after any code
+  protected price(): number {
+    const full = this.service()?.price ?? 0;
+    const a = this.applied();
+    if (a?.kind === 'package') return 0;
+    return Math.max(0, full - (a?.amount ?? 0));
+  }
+
+  protected applyCode() {
+    const s = this.service();
+    const v = this.form.getRawValue();
+    if (!s) return;
+    const r = checkCode(
+      this.code(),
+      {
+        service: s.slug,
+        price: s.price,
+        firstSession: v.firstSession.startsWith('Yes'),
+        email: v.email,
+        phone: v.phone,
+        date: v.date,
+      },
+      {
+        discounts: this.store.discounts(),
+        clientPackages: this.store.clientPackages(),
+        bookings: this.store.bookings(),
+      },
+    );
+    if (r.kind === 'error') {
+      this.applied.set(null);
+      this.codeError.set(r.message);
+    } else {
+      this.applied.set(r);
+      this.codeError.set('');
+    }
+  }
+
+  protected clearCode() {
+    this.applied.set(null);
+    this.code.set('');
+    this.codeError.set('');
+  }
+
+  protected toggle(control: 'days' | 'times', value: string, on: boolean) {
+    const c = this.waitForm.controls[control] as unknown as {
+      value: string[];
+      setValue(v: string[]): void;
+    };
+    c.setValue(on ? [...c.value, value] : c.value.filter((x) => x !== value));
+  }
+
+  protected openWaitlist() {
+    // carry over anything already typed on the details step
+    const v = this.form.getRawValue();
+    this.waitForm.patchValue({
+      name: this.waitForm.controls.name.value || v.name,
+      email: this.waitForm.controls.email.value || v.email,
+      phone: this.waitForm.controls.phone.value || v.phone,
+    });
+    this.waitOpen.set(true);
+    this.focus('#w-name');
+  }
+
+  protected async joinWaitlist() {
+    const s = this.service();
+    if (!s) return;
+    if (this.waitForm.invalid) {
+      this.waitForm.markAllAsTouched();
+      return;
+    }
+    const w = this.waitForm.getRawValue();
+    const v = this.form.getRawValue();
+    this.waitSending.set(true);
+    try {
+      await this.store.createWaitlist({
+        name: w.name.trim(),
+        email: w.email.trim(),
+        phone: w.phone.trim(),
+        service: s.slug,
+        therapistId: v.therapist,
+        mode: v.mode,
+        days: w.days,
+        times: w.times,
+        notes: w.notes.trim(),
+        source: 'website',
+      });
+      this.waitDone.set(true);
+    } finally {
+      this.waitSending.set(false);
+    }
+  }
+
+  protected waitInvalid(name: keyof typeof this.waitForm.controls) {
+    const c = this.waitForm.controls[name];
+    return c.invalid && c.touched;
   }
 
   protected async submit() {
@@ -341,7 +470,7 @@ export class BookingWizard {
           date: v.date,
           time: v.time,
           minutes: s.minutes,
-          amount: s.price,
+          amount: this.price(),
           name: v.name.trim(),
           email: v.email.trim(),
           phone: v.phone.trim(),
@@ -360,8 +489,27 @@ export class BookingWizard {
         });
         this.pending.set(rec);
       }
+      // the code may have changed since the booking was saved
+      const a = this.applied();
+      rec = await this.store.updateBooking(rec.id, {
+        amount: this.price(),
+        discount: a?.kind === 'discount' ? { code: a.code, amount: a.amount } : undefined,
+        packageId: a?.kind === 'package' ? a.id : undefined,
+      });
       const key = this.keyId();
-      if (key) {
+      const byPackage = a?.kind === 'package';
+      if (byPackage || rec.amount === 0) {
+        // nothing to pay: a package credit, or a code that covers the whole fee
+        rec = await this.store.updateBooking(rec.id, {
+          status: 'confirmed',
+          payment: {
+            status: 'paid',
+            method: byPackage ? 'package' : 'manual',
+            reference: byPackage ? a.id : a?.kind === 'discount' ? a.code : '',
+            paidAt: new Date().toISOString(),
+          },
+        });
+      } else if (key) {
         const paid = await this.razorpay.pay({
           keyId: key,
           amount: rec.amount,
@@ -386,16 +534,19 @@ export class BookingWizard {
         });
       }
       this.notify(rec, s.name);
+      this.analytics.event('booking_done');
       this.pending.set(null);
+      const settled = rec.payment.status === 'paid';
       this.done.set({
-        via: key ? 'paid' : 'request',
+        via: byPackage ? 'package' : settled ? 'paid' : 'request',
+        amount: rec.amount,
         mode: rec.mode,
         therapist: this.therapistName(rec.therapistId),
         id: rec.id,
         label: this.label(),
         reference: rec.payment.reference,
         pay: BOOKING.paymentLinks[s.slug] ?? '',
-        ics: this.ics(s.slug, s.name, s.minutes, !!key, rec.mode),
+        ics: this.ics(s.slug, s.name, s.minutes, settled, rec.mode),
       });
       this.focus('.booking-done');
     } catch (e) {
