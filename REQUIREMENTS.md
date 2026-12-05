@@ -99,7 +99,7 @@
 - **Shared pieces:**
   - `admin-card` layout
   - `appNumbersOnly` inputs
-- **Theme:** Bootstrap variables scoped to `html.rtb-portal`, loaded as a separate `admin.css` only on `/admin`.
+- **Theme:** the website colours (deep green, sage, cream, clay) as Bootstrap variables scoped to `html.rtb-portal`, loaded as a separate `admin.css` only on `/admin`.
 
 **Validation pattern (every form):**
 
@@ -118,7 +118,7 @@
 | Screen | Built |
 |---|---|
 | **Login** | Username and password. Session per tab. Locks for 1 minute after 5 failed attempts. `noindex`. |
-| **Shell** | Navy sidebar grouped into Overview, Practice and Settings, with counts for unpaid bookings and new enquiries. Sticky top bar with the page title. Offcanvas menu on mobile. Lock admin (with confirm). |
+| **Shell** | Deep green sidebar grouped into Overview, Practice and Settings, with counts for unpaid bookings and new enquiries. Sticky top bar with the page title. Offcanvas menu on mobile. Lock admin (with confirm). |
 | **Dashboard** | Period filter (this month, 30 days, 90 days, all time). Money KPIs: session value, collected, outstanding, refunded. Count KPIs: next 7 days, open slots, payments pending, new enquiries, completed, no-shows. **Needs attention:** today's sessions, sessions without a video link, expired unpaid holds, enquiries older than a day. Sessions-per-week and revenue-by-service charts, each with a table for screen readers. Coming-up list. |
 | **Bookings** | ag-grid with date and status filters (with counts), quick search, CSV export, "Delete demo bookings", and a *Done* button to complete past sessions. **Offcanvas form:**<br>• Session card: service, date (blocked days greyed out), time (booked times disabled), video link<br>• Client card: name, email, +91 mobile, session for, first-session switch, client note<br>• Status and payment card: status, paid/unpaid/refunded, fee, method, reference<br>• Contact card: pre-written confirmation email, WhatsApp, call, join session<br>• Private notes<br>Clash and blocked-day checks. Delete with confirm. |
 | **Enquiries** | ag-grid with Inbox, New, Replied, Archived filters. Offcanvas with the message, contact details, reply by email and a status selector. Delete with confirm. |

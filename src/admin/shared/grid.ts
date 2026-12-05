@@ -8,17 +8,17 @@ import {
 ModuleRegistry.registerModules([AllCommunityModule]);
 
 export const adminGridTheme = themeQuartz.withParams({
-  accentColor: '#1e5aa8',
+  accentColor: '#0b4f3d',
   fontFamily: 'Inter, system-ui, sans-serif',
-  headerBackgroundColor: '#f4f6fa',
+  headerBackgroundColor: '#f6f3ec',
   headerFontWeight: 600,
   borderColor: '#e2e8f0',
   wrapperBorder: false,
   wrapperBorderRadius: 0,
   // match the form checkboxes in admin-styles.scss
   checkboxBorderRadius: 5,
-  checkboxCheckedBackgroundColor: '#1e5aa8',
-  checkboxCheckedBorderColor: '#1e5aa8',
+  checkboxCheckedBackgroundColor: '#0b4f3d',
+  checkboxCheckedBorderColor: '#0b4f3d',
   checkboxUncheckedBorderColor: '#cbd5e1',
 });
 

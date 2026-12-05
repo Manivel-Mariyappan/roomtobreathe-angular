@@ -1,5 +1,5 @@
 // Admin theme on top of Bootstrap and ng-select. Only loaded on /admin (see core/admin-styles.ts).
-// Same theme as the Adventure Addicted admin: navy sidebar, blue primary, Inter, white cards on light grey.
+// Layout and controls follow the Adventure Addicted admin; colours are the website's greens, sage and cream.
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 // --- Reset the public website's theme (src/styles.css) inside the admin ---
@@ -152,14 +152,14 @@ html.rtb-portal {
 }
 
 html.rtb-portal {
-  --bs-primary: #1e5aa8;
-  --bs-primary-rgb: 30, 90, 168;
-  --bs-primary-text-emphasis: #0f1f3d;
-  --bs-primary-bg-subtle: #eef4fc;
-  --bs-primary-border-subtle: #c7d7ee;
-  --bs-link-color: #174a8b;
+  --bs-primary: #0b4f3d;
+  --bs-primary-rgb: 11, 79, 61;
+  --bs-primary-text-emphasis: #062a20;
+  --bs-primary-bg-subtle: #e9f0e8;
+  --bs-primary-border-subtle: #b9cdbf;
+  --bs-link-color: #0a3a2d;
   --bs-link-color-rgb: 23, 74, 139;
-  --bs-link-hover-color: #0f1f3d;
+  --bs-link-hover-color: #062a20;
   --bs-link-hover-color-rgb: 15, 31, 61;
   --bs-body-font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   // white cards, inputs and dropdowns on a light grey page
@@ -167,43 +167,43 @@ html.rtb-portal {
   --bs-card-bg: #ffffff;
   --bs-card-cap-bg: #ffffff;
   --bs-border-radius: 0.5rem;
-  --bs-focus-ring-color: rgba(30, 90, 168, 0.25);
+  --bs-focus-ring-color: rgba(11, 79, 61, 0.25);
 
   body {
-    background: #f4f6fa;
+    background: #f6f3ec;
     font-size: 0.925rem;
   }
 
   .btn-primary {
-    --bs-btn-bg: #1e5aa8;
-    --bs-btn-border-color: #1e5aa8;
-    --bs-btn-hover-bg: #174a8b;
-    --bs-btn-hover-border-color: #174a8b;
-    --bs-btn-active-bg: #0f1f3d;
-    --bs-btn-active-border-color: #0f1f3d;
-    --bs-btn-disabled-bg: #1e5aa8;
-    --bs-btn-disabled-border-color: #1e5aa8;
-    --bs-btn-focus-shadow-rgb: 30, 90, 168;
+    --bs-btn-bg: #0b4f3d;
+    --bs-btn-border-color: #0b4f3d;
+    --bs-btn-hover-bg: #0a3a2d;
+    --bs-btn-hover-border-color: #0a3a2d;
+    --bs-btn-active-bg: #062a20;
+    --bs-btn-active-border-color: #062a20;
+    --bs-btn-disabled-bg: #0b4f3d;
+    --bs-btn-disabled-border-color: #0b4f3d;
+    --bs-btn-focus-shadow-rgb: 11, 79, 61;
   }
 
   .btn-outline-primary {
-    --bs-btn-color: #174a8b;
-    --bs-btn-border-color: #1e5aa8;
-    --bs-btn-hover-bg: #1e5aa8;
-    --bs-btn-hover-border-color: #1e5aa8;
-    --bs-btn-active-bg: #174a8b;
-    --bs-btn-active-border-color: #174a8b;
-    --bs-btn-focus-shadow-rgb: 30, 90, 168;
+    --bs-btn-color: #0a3a2d;
+    --bs-btn-border-color: #0b4f3d;
+    --bs-btn-hover-bg: #0b4f3d;
+    --bs-btn-hover-border-color: #0b4f3d;
+    --bs-btn-active-bg: #0a3a2d;
+    --bs-btn-active-border-color: #0a3a2d;
+    --bs-btn-focus-shadow-rgb: 11, 79, 61;
   }
 
   .text-primary {
-    color: #174a8b !important;
+    color: #0a3a2d !important;
   }
 
   .form-control:focus,
   .form-select:focus {
-    border-color: #7aa7dd;
-    box-shadow: 0 0 0 0.2rem rgba(30, 90, 168, 0.2);
+    border-color: #4f8b74;
+    box-shadow: 0 0 0 0.2rem rgba(11, 79, 61, 0.2);
   }
 
   // custom checkbox, radio and switch
@@ -240,7 +240,7 @@ html.rtb-portal {
       background-position 0.2s ease;
 
     &:hover {
-      border-color: #1e5aa8;
+      border-color: #0b4f3d;
     }
 
     &:focus {
@@ -249,7 +249,7 @@ html.rtb-portal {
     }
 
     &:focus-visible {
-      box-shadow: 0 0 0 3px rgba(30, 90, 168, 0.25);
+      box-shadow: 0 0 0 3px rgba(11, 79, 61, 0.25);
     }
 
     &:disabled {
@@ -262,14 +262,14 @@ html.rtb-portal {
     border-radius: 5px;
 
     &:checked {
-      background-color: #1e5aa8;
-      border-color: #1e5aa8;
+      background-color: #0b4f3d;
+      border-color: #0b4f3d;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     }
 
     &:indeterminate {
-      background-color: #1e5aa8;
-      border-color: #1e5aa8;
+      background-color: #0b4f3d;
+      border-color: #0b4f3d;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
     }
   }
@@ -278,17 +278,17 @@ html.rtb-portal {
     border-radius: 50%;
 
     &:checked {
-      border-color: #1e5aa8;
+      border-color: #0b4f3d;
       background-color: #fff;
       box-shadow: inset 0 0 0 4px #fff;
-      background-image: radial-gradient(circle, #1e5aa8 0 4px, transparent 4.5px);
+      background-image: radial-gradient(circle, #0b4f3d 0 4px, transparent 4.5px);
       background-size: 100% 100%;
     }
 
     &:checked:focus-visible {
       box-shadow:
         inset 0 0 0 4px #fff,
-        0 0 0 3px rgba(30, 90, 168, 0.25);
+        0 0 0 3px rgba(11, 79, 61, 0.25);
     }
   }
 
@@ -311,13 +311,13 @@ html.rtb-portal {
       }
 
       &:checked {
-        background-color: #1e5aa8;
+        background-color: #0b4f3d;
         background-image: radial-gradient(circle, #fff 0 8px, transparent 8.5px);
         background-position: right center;
       }
 
       &:checked:hover {
-        background-color: #174a8b;
+        background-color: #0a3a2d;
       }
     }
   }
@@ -340,8 +340,8 @@ html.rtb-portal {
 
   .ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container,
   .ng-select.ng-select-focused > .ng-select-container {
-    border-color: #7aa7dd;
-    box-shadow: 0 0 0 0.2rem rgba(30, 90, 168, 0.2);
+    border-color: #4f8b74;
+    box-shadow: 0 0 0 0.2rem rgba(11, 79, 61, 0.2);
   }
 
   .ng-select.is-invalid .ng-select-container {
@@ -349,9 +349,9 @@ html.rtb-portal {
   }
 
   .ng-select.ng-select-multiple .ng-select-container .ng-value-container .ng-value {
-    background: #eef4fc;
-    border: 1px solid #c7d7ee;
-    color: #0f1f3d;
+    background: #e9f0e8;
+    border: 1px solid #b9cdbf;
+    color: #062a20;
     border-radius: 999px;
     padding-inline: 0.15rem;
   }
@@ -361,18 +361,18 @@ html.rtb-portal {
     .ng-value-container
     .ng-value
     .ng-value-icon.left {
-    border-right-color: #c7d7ee;
+    border-right-color: #b9cdbf;
   }
 
   .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
-    background: #eef4fc;
-    color: #0f1f3d;
+    background: #e9f0e8;
+    color: #062a20;
   }
 
   .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
   .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
-    background: #dbeafe;
-    color: #0f1f3d;
+    background: #d7e3d8;
+    color: #062a20;
   }
 
   // deleted products are faded, except the buttons
@@ -387,7 +387,7 @@ html.rtb-portal {
     margin-top: 8px;
     object-fit: cover;
     border-radius: 8px;
-    background: #f4f6fa;
+    background: #f6f3ec;
   }
 
   // ng-bootstrap datepicker
@@ -399,7 +399,7 @@ html.rtb-portal {
 
   .ngb-dp-arrow-btn,
   .ngb-dp-navigation-chevron {
-    color: #174a8b;
+    color: #0a3a2d;
   }
 
   .btn-calendar {
@@ -408,7 +408,7 @@ html.rtb-portal {
       no-repeat center / 18px;
 
     &:hover {
-      background-color: #f1f5f9;
+      background-color: #f6f1e7;
     }
   }
 
@@ -434,7 +434,7 @@ html.rtb-portal {
 
   .rtb-portal-menu {
     --bs-offcanvas-width: 260px;
-    --bs-offcanvas-bg: #0f1f3d;
+    --bs-offcanvas-bg: #062a20;
   }
 
   // SweetAlert2
@@ -449,7 +449,7 @@ html.rtb-portal {
     bottom: 0;
     z-index: 5;
     padding: 0.85rem 0 0.25rem;
-    background: linear-gradient(transparent, #f4f6fa 35%);
+    background: linear-gradient(transparent, #f6f3ec 35%);
   }
 
   // thin progress bar for seats
@@ -462,7 +462,7 @@ html.rtb-portal {
     span {
       display: block;
       height: 100%;
-      background: #1e5aa8;
+      background: #0b4f3d;
     }
 
     &.full span {

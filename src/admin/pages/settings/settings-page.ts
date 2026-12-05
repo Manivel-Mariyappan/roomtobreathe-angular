@@ -23,13 +23,13 @@ import { UiOnlyNote } from '../../shared/ui-only-note';
     /* read-only explanation, tinted so it doesn't look like a field */
     .payment-summary {
       color: #e2e8f0;
-      background: linear-gradient(135deg, #12204a 0%, #1e3a6e 100%);
+      background: linear-gradient(135deg, #062a20 0%, #0b4f3d 100%);
     }
     .payment-summary .text-body-secondary {
-      color: #9fb0cc !important;
+      color: #b9cdbf !important;
     }
     .payment-summary strong {
-      color: #fbbf24;
+      color: #f0c4ac;
     }
   `,
 })

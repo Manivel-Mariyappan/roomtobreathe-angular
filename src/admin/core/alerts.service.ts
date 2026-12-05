@@ -3,7 +3,7 @@ import { SweetAlert2LoaderService } from '@sweetalert2/ngx-sweetalert2';
 import type { SweetAlertIcon } from 'sweetalert2';
 
 const BRAND = {
-  confirmButtonColor: '#1e5aa8',
+  confirmButtonColor: '#0b4f3d',
   cancelButtonColor: '#6c757d',
 };
 

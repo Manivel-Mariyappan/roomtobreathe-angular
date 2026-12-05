@@ -2,7 +2,7 @@
   --sidebar-w: 248px;
   display: block;
   min-height: 100vh;
-  background: #f4f6fa;
+  background: #f6f3ec;
 }
 
 /* Fixed left sidebar on large screens. */
@@ -11,7 +11,7 @@
   inset: 0 auto 0 0;
   z-index: 1030;
   width: var(--sidebar-w);
-  background: #0f1f3d;
+  background: #062a20;
 }
 
 .sidebar-inner {
@@ -22,7 +22,7 @@
   height: 100%;
   padding: 1.25rem 0.9rem;
   overflow-y: auto;
-  background: #0f1f3d;
+  background: #062a20;
   color: #cbd5e1;
 }
 
@@ -41,7 +41,7 @@
     font-weight: 600;
     letter-spacing: 0.15em;
     text-transform: uppercase;
-    color: #fdba74;
+    color: #e8b49c;
     margin-left: 0.25rem;
   }
 }
@@ -65,8 +65,8 @@
   }
 
   &.active {
-    background: rgba(96, 165, 250, 0.16);
-    color: #c7d7ee;
+    background: rgba(185, 205, 191, 0.16);
+    color: #b9cdbf;
     font-weight: 600;
   }
 }
@@ -105,8 +105,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #23365c;
-  color: #c7d7ee;
+  background: #0b4f3d;
+  color: #b9cdbf;
   font-weight: 700;
   object-fit: cover;
 }
@@ -114,7 +114,7 @@
 .icon {
   width: 1.4rem;
   text-align: center;
-  color: #7aa7dd;
+  color: #9cc2ad;
 }
 
 .side-foot {

@@ -97,9 +97,9 @@ export interface BarDatum {
     :host {
       display: block;
       position: relative;
-      --series: #1e5aa8;
-      --series-hover: #174a8b;
-      --grid: #eef1f5;
+      --series: #0b4f3d;
+      --series-hover: #0a3a2d;
+      --grid: #efebe2;
     }
     .visually-hidden {
       position: absolute !important;
@@ -174,7 +174,7 @@ export interface BarDatum {
       font-size: 0.75rem;
       white-space: nowrap;
       color: #fff;
-      background: #0f1f3d;
+      background: #062a20;
       border-radius: 6px;
       pointer-events: none;
     }

@@ -1,6 +1,6 @@
 .page {
   // the image is set inline in login.html so it resolves against <base href>
-  background: radial-gradient(circle at 20% 10%, #2a4a85 0%, transparent 55%), #0f1f3d;
+  background: radial-gradient(circle at 20% 10%, #1f6450 0%, transparent 55%), #062a20;
 }
 .login {
   width: min(440px, 100%);
@@ -24,7 +24,7 @@
 .band {
   position: relative;
   height: 150px;
-  background: linear-gradient(180deg, #0f1f3d 0%, #2a4a85 100%);
+  background: linear-gradient(180deg, #062a20 0%, #1f6450 100%);
 
   svg {
     display: block;
