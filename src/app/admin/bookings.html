@@ -1,0 +1,152 @@
+<div class="admin-head">
+  <div><h1>Bookings</h1><p class="text-muted-rtb m-0">{{ totals().count }} {{ totals().count === 1 ? 'booking' : 'bookings' }} · {{ inr(totals().paid) }} paid</p></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <button class="btn btn-outline-primary" type="button" (click)="exportCsv()" [disabled]="!totals().count">Export CSV</button>
+    <button class="btn btn-primary" type="button" (click)="open('new')"><app-icon name="calendar" /> New booking</button>
+  </div>
+</div>
+
+<div class="admin-card mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-lg-4"><label class="form-label small" for="f-q">Search</label>
+      <input class="form-control" id="f-q" type="search" placeholder="Name, email, phone, booking or payment ID" [value]="q()" (input)="setFilter(q, $any($event.target).value)"></div>
+    <div class="col-6 col-lg-2"><label class="form-label small" for="f-view">When</label>
+      <select class="form-select" id="f-view" [value]="view()" (change)="setFilter(view, $any($event.target).value)">
+        <option value="upcoming">Upcoming</option><option value="today">Today</option><option value="past">Past</option><option value="all">All dates</option>
+      </select></div>
+    <div class="col-6 col-lg-3"><label class="form-label small" for="f-status">Status</label>
+      <select class="form-select" id="f-status" [value]="status()" (change)="setFilter(status, $any($event.target).value)">
+        <option value="all">All statuses</option>@for (k of statusKeys; track k) { <option [value]="k">{{ st[k].label }}</option> }
+      </select></div>
+    <div class="col-12 col-lg-3"><label class="form-label small" for="f-svc">Service</label>
+      <select class="form-select" id="f-svc" [value]="service()" (change)="setFilter(service, $any($event.target).value)">
+        <option value="all">All services</option>@for (s of services; track s.slug) { <option [value]="s.slug">{{ s.name }}</option> }
+      </select></div>
+  </div>
+</div>
+
+<div class="admin-card p-0 overflow-hidden">
+  @if (!filtered().length) {
+    <p class="text-muted-rtb p-4 m-0">No bookings match these filters.</p>
+  } @else {
+    <div class="table-responsive">
+      <table class="table admin-table align-middle m-0">
+        <thead><tr>
+          <th scope="col">When (IST)</th><th scope="col">Client</th><th scope="col" class="d-none d-md-table-cell">Service</th>
+          <th scope="col">Status</th><th scope="col" class="d-none d-lg-table-cell">Payment</th><th scope="col" class="text-end d-none d-sm-table-cell">Amount</th><th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          @for (b of shown(); track b.id) {
+            <tr [class.is-today]="b.date === today">
+              <td class="text-nowrap"><strong>{{ fmtDate(b.date) }}</strong><br><span class="small text-muted-rtb">{{ fmtTime(b.time) }}</span></td>
+              <td><button class="link-btn" type="button" (click)="open(b)">{{ b.name }}</button><br><span class="small text-muted-rtb">{{ b.id }}@if (b.source === 'admin') { · added by admin }</span></td>
+              <td class="d-none d-md-table-cell">{{ svc(b.service) }}<br><span class="small text-muted-rtb">{{ b.minutes }} min</span></td>
+              <td><span class="st-badge {{ st[b.status].cls }}"><app-icon [name]="st[b.status].icon" />{{ st[b.status].label }}</span></td>
+              <td class="d-none d-lg-table-cell"><span class="st-badge {{ pay[b.payment.status].cls }}">{{ pay[b.payment.status].label }}</span>@if (b.payment.method) { <span class="small text-muted-rtb ms-1">{{ b.payment.method }}</span> }</td>
+              <td class="text-end d-none d-sm-table-cell">{{ inr(b.amount) }}</td>
+              <td class="text-end text-nowrap">
+                @if (b.status === 'confirmed' && b.date <= today) { <button class="btn btn-sm btn-light" type="button" (click)="quick(b, 'completed')" title="Mark as completed">Done</button> }
+                <button class="btn btn-sm btn-outline-primary" type="button" (click)="open(b)">Open</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (filtered().length > shown().length) {
+      <div class="p-3 text-center border-top"><button class="btn btn-light" type="button" (click)="limit.set(limit() + 25)">Show more ({{ filtered().length - shown().length }} left)</button></div>
+    }
+  }
+</div>
+
+@if (editing(); as cur) {
+  <div class="admin-drawer-scrim" (click)="close()"></div>
+  <aside class="admin-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" (keydown.escape)="close()">
+    <div class="admin-drawer-head">
+      <div>
+        <h2 id="drawer-title" tabindex="-1">{{ cur === 'new' ? 'New booking' : cur.name }}</h2>
+        @if (cur !== 'new') { <p class="small text-muted-rtb m-0">{{ cur.id }} · booked {{ fmtDate(cur.createdAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' }) }} via {{ cur.source }}</p> }
+      </div>
+      <button class="btn btn-light" type="button" (click)="close()" aria-label="Close">✕</button>
+    </div>
+
+    @if (cur !== 'new') {
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-sm btn-outline-primary" [href]="mailto(cur)"><app-icon name="mail" /> Email client</a>
+        @if (cur.phone) {
+          <a class="btn btn-sm btn-outline-primary" [href]="whatsapp(cur)" target="_blank" rel="noopener"><app-icon name="whatsapp" /> WhatsApp</a>
+          <a class="btn btn-sm btn-outline-primary" [href]="'tel:' + cur.phone.replace(/\s/g, '')"><app-icon name="phone" /> Call</a>
+        }
+        @if (cur.meetingLink) { <a class="btn btn-sm btn-outline-primary" [href]="cur.meetingLink" target="_blank" rel="noopener"><app-icon name="video" /> Join session</a> }
+      </div>
+      @if (cur.notes) { <div class="note small mb-3"><strong>Client's note:</strong> {{ cur.notes }}</div> }
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="d-grid gap-3">
+      <fieldset class="drawer-group"><legend>Session</legend>
+        <div class="row g-2">
+          <div class="col-12"><label class="form-label small" for="d-svc">Service</label>
+            <select class="form-select" id="d-svc" formControlName="service">@for (s of services; track s.slug) { <option [value]="s.slug">{{ s.name }} · {{ s.duration }} · {{ inr(s.price) }}</option> }</select></div>
+          <div class="col-7"><label class="form-label small" for="d-date">Date</label><input class="form-control" id="d-date" type="date" formControlName="date"></div>
+          <div class="col-5"><label class="form-label small" for="d-time">Time (IST)</label><input class="form-control" id="d-time" type="time" formControlName="time" list="d-times"></div>
+          <datalist id="d-times">@for (t of timeOptions(); track t) { <option [value]="t"></option> }</datalist>
+          @if (timeOptions().length) {
+            <div class="col-12 d-flex flex-wrap gap-1" aria-label="Usual times for this day">
+              @for (t of timeOptions(); track t) { <button type="button" class="btn btn-sm" [class.btn-primary]="form.controls.time.value === t" [class.btn-light]="form.controls.time.value !== t" (click)="form.controls.time.setValue(t); form.markAsDirty()">{{ fmtTime(t) }}</button> }
+            </div>
+          }
+          @if (clash(); as c) { <div class="col-12"><div class="form-status error small py-2">Already booked at this time: {{ c.name }} ({{ c.id }}).</div></div> }
+          @if (blocked(); as bl) { <div class="col-12"><div class="form-status error small py-2">This date is blocked: {{ bl.reason || 'unavailable' }}.</div></div> }
+          <div class="col-12"><label class="form-label small" for="d-link">Video link</label>
+            <input class="form-control" id="d-link" type="url" formControlName="meetingLink" placeholder="https://meet.google.com/…" [class.is-invalid]="form.controls.meetingLink.invalid"><div class="invalid-feedback">Enter a full link starting with https://</div></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="drawer-group"><legend>Status and payment</legend>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small" for="d-status">Booking status</label>
+            <select class="form-select" id="d-status" formControlName="status">@for (k of statusKeys; track k) { <option [value]="k">{{ st[k].label }}</option> }</select></div>
+          <div class="col-6"><label class="form-label small" for="d-pay">Payment</label>
+            <select class="form-select" id="d-pay" formControlName="paymentStatus">@for (k of payKeys; track k) { <option [value]="k">{{ pay[k].label }}</option> }</select></div>
+          @if (form.controls.paymentStatus.value !== 'unpaid') {
+            <div class="col-6"><label class="form-label small" for="d-method">Method</label>
+              <select class="form-select" id="d-method" formControlName="paymentMethod"><option value="razorpay">Razorpay</option><option value="upi">UPI</option><option value="link">Payment link</option><option value="manual">Other / manual</option></select></div>
+            <div class="col-6"><label class="form-label small" for="d-ref">Reference</label><input class="form-control" id="d-ref" formControlName="paymentReference" placeholder="pay_… or UTR"></div>
+          }
+          @if (cur !== 'new') { <div class="col-12 small text-muted-rtb">Fee {{ inr(cur.amount) }}@if (cur.payment.paidAt) { · paid {{ fmtDate(cur.payment.paidAt.slice(0, 10), { day: 'numeric', month: 'short' }) }} }</div> }
+        </div>
+      </fieldset>
+
+      <fieldset class="drawer-group"><legend>Client</legend>
+        <div class="row g-2">
+          <div class="col-12"><label class="form-label small" for="d-name">Name</label><input class="form-control" id="d-name" formControlName="name" [class.is-invalid]="form.controls.name.invalid && form.controls.name.touched"></div>
+          <div class="col-md-7"><label class="form-label small" for="d-email">Email</label><input class="form-control" id="d-email" type="email" formControlName="email" [class.is-invalid]="form.controls.email.invalid && form.controls.email.touched"></div>
+          <div class="col-md-5"><label class="form-label small" for="d-phone">Phone</label><input class="form-control" id="d-phone" type="tel" formControlName="phone"></div>
+          <div class="col-7"><label class="form-label small" for="d-who">Session for</label>
+            <select class="form-select" id="d-who" formControlName="sessionFor">@for (w of whoOptions; track w) { <option>{{ w }}</option> }</select></div>
+          <div class="col-5 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="d-first" formControlName="firstSession"><label class="form-check-label small" for="d-first">First session</label></div></div>
+          @if (cur === 'new') { <div class="col-12"><label class="form-label small" for="d-notes">Client's note</label><textarea class="form-control" id="d-notes" rows="2" formControlName="notes"></textarea></div> }
+        </div>
+      </fieldset>
+
+      <div><label class="form-label small" for="d-admin">Private notes <span class="text-muted-rtb">(only visible here)</span></label>
+        <textarea class="form-control" id="d-admin" rows="3" formControlName="adminNotes" placeholder="Admin and scheduling notes. Keep clinical notes in your secure records system."></textarea></div>
+
+      @if (saveError()) { <div class="form-status error" role="alert">{{ saveError() }}</div> }
+      @if (message()) { <div class="form-status success" role="status">{{ message() }}</div> }
+
+      <div class="admin-drawer-foot">
+        @if (cur !== 'new') {
+          @if (confirmDelete()) {
+            <span class="small">Delete this booking?</span>
+            <button class="btn btn-sm btn-danger" type="button" (click)="remove()">Yes, delete</button>
+            <button class="btn btn-sm btn-light" type="button" (click)="confirmDelete.set(false)">Keep</button>
+          } @else { <button class="btn btn-sm btn-link text-danger" type="button" (click)="confirmDelete.set(true)">Delete</button> }
+        }
+        <span class="flex-grow-1"></span>
+        <button class="btn btn-light" type="button" (click)="close()">Close</button>
+        <button class="btn btn-primary" type="submit" [disabled]="!!clash()">{{ cur === 'new' ? 'Create booking' : 'Save changes' }}</button>
+      </div>
+    </form>
+  </aside>
+}

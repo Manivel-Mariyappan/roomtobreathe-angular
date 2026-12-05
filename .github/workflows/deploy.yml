@@ -1,0 +1,43 @@
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build (prerendered static site)
+        run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+      - name: Prepare Pages output
+        run: |
+          OUT=dist/roomtobreathe-angular/browser
+          cp $OUT/index.csr.html $OUT/404.html   # client-side routes (admin, deep links)
+          touch $OUT/.nojekyll
+          # Preview deploy: keep search engines out until launch on the real domain
+          grep -rl "index, follow, max-image-preview:large" $OUT | xargs -r sed -i 's/index, follow, max-image-preview:large/noindex, nofollow/g'
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/roomtobreathe-angular/browser
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

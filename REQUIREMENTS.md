@@ -1,0 +1,169 @@
+# Room to Breathe: Website and Practice Dashboard Requirements
+
+**Project:** Rebuild of www.roomtobreathe.in (currently on Wix) as a modern, fast, accessible website with on-site booking, online payment and an admin dashboard.
+**Client:** Room to Breathe, an online psychological therapy practice based in Chennai, India.
+**Status:** Phase 1 (front end and JSON data) built. Phase 2 (backend) planned.
+**Last updated:** 5 December 2026
+
+---
+
+## 1. Goals
+
+1. **Turn more visitors into booked clients.** The site should make it calm and easy to understand the services, trust the practice, and book.
+2. **Stop depending on Wix.** Clients book and pay on our own site, not on a third-party booking page.
+3. **Give the practice one place to run the day:** bookings, payments, availability and enquiries.
+4. **Rank well for local searches** such as "online therapy Chennai" and "anxiety counselling online India". This includes keeping every existing URL so current rankings carry over.
+5. **Meet professional and legal standards** for a mental-health service: confidentiality, crisis signposting, India's Digital Personal Data Protection Act 2023 (DPDP), and WCAG 2.2 AA accessibility.
+
+## 2. Users
+
+| User | Needs |
+|---|---|
+| **Prospective client** (often anxious, on a phone) | Reassurance, clear fees, an easy way to book, privacy, and crisis help if needed |
+| **Returning client** | Rebook quickly, reschedule, and pay |
+| **Partner or parent** booking for someone else | Couple and child/adolescent options, and clear "who is this for" choices |
+| **Therapist / practice admin** | See the day, confirm and track payments, manage availability and reply to enquiries, all from a phone or laptop |
+
+## 3. Technology
+
+| Area | Choice |
+|---|---|
+| Framework | **Angular 21** (standalone components, signals, zoneless change detection, built-in control flow) |
+| UI | **Bootstrap 5.3** CSS with a custom theme. No Bootstrap JS: the menus and accordions are Angular components. |
+| Rendering | **Prerendered static HTML** for every public page (SSG via `@angular/ssr`, `outputMode: static`). The admin renders in the browser. |
+| Data (Phase 1) | JSON seed files in `public/data/`, with changes kept in the browser's localStorage, behind a `DataStore` interface |
+| Data (Phase 2) | REST API and database replacing `LocalJsonStore` with an `ApiStore`. No page changes are needed. |
+| Payments | **Razorpay Standard Checkout** (UPI, cards, net banking, wallets) |
+| Hosting | GitHub Pages for the preview. Production: any static host (Netlify, Cloudflare Pages, Vercel, S3 + CloudFront) plus the API host. |
+| Node | 22.x (Angular 21 supports the installed Node 22.21) |
+
+## 4. Public website: functional requirements
+
+### 4.1 Pages and URLs (kept identical to the Wix site)
+
+| URL | Page |
+|---|---|
+| `/` | Home: hero, trust strip, services, concerns, how it works, about, FAQ, breathing tool, CTA |
+| `/about-us` | Story, values, therapist profile, therapeutic approach |
+| `/how-therapy-works` | Steps, first session, preparing for online sessions, FAQ |
+| `/book-online` | **Booking wizard**, service comparison, booking policy summary |
+| `/service-page/individual-therapy`, `/couple-therapy`, `/quick-clarity-connect` | Service detail pages |
+| `/concerns` | Searchable list of concerns |
+| `/anxiety-stress`, `/depression-mood-concerns`, `/relationships-family`, `/trauma-grief-loss`, `/self-esteem-growth`, `/workplace-well-being`, `/womens-mental-health`, `/child-adolescent-development` | Concern pages: signs, how therapy helps, approaches, recommended service |
+| `/take-an-assessment` | Guided self-assessment with a service recommendation. Shows crisis help when the answers suggest severe distress. |
+| `/blogs-resources` | Guided breathing tool, self-care guides, urgent helplines |
+| `/faq` | All FAQs |
+| `/contact-us` | Contact form and details |
+| `/booking-policy`, `/privacy-policy`, `/careers` | Policies and careers |
+| `/booking-calendar/<service>` | Old Wix booking links, redirected to `/book-online?service=<service>` |
+| `/admin/...` | Practice dashboard (section 5) |
+| anything else | Friendly 404 page |
+
+### 4.2 Booking (on-site, no Wix)
+
+1. **Step 1, Service:** Individual Therapy (₹2,000 / 60 min), Couple Therapy (₹3,000 / 60 min), Quick Clarity Connect (₹1,500 / 30 min). Service pages deep-link with `?service=<slug>`, which skips straight to step 2.
+2. **Step 2, Date and time:** shown in IST. Built from the weekly schedule minus blocked days, already-booked slots and the minimum-notice window (default 24 hours, up to 21 days ahead).
+3. **Step 3, Details:** name, email, phone/WhatsApp, first session or returning, who the session is for, an optional note, and consent to the booking and privacy policies. A spam honeypot field is included.
+4. **Step 4, Review and pay:**
+   - **With a Razorpay key:** Razorpay Checkout opens. On success the booking becomes *Confirmed / Paid* and stores the Razorpay payment ID.
+     - If the client closes Checkout, the slot is held for 15 minutes (configurable) and they can retry.
+     - If someone else takes the slot meanwhile, the client is asked to choose another time.
+   - **Without a key:** the booking is saved as *Awaiting payment*, and the client is shown the payment link or UPI ID.
+5. **Confirmation:** booking reference, payment reference, and an **Add to calendar (.ics)** download.
+6. **Notification:** if `SITE.formEndpoint` is set (Formspree, Web3Forms or similar), the practice is emailed each booking.
+
+### 4.3 Other features
+
+- Contact form (reactive form with validation). Enquiries are saved to the dashboard and, if configured, emailed.
+- Self-assessment wizard with a recommendation and crisis signposting.
+- Guided breathing tool with three patterns. It respects reduced-motion settings.
+- Crisis information on every page: Tele-MANAS 14416 and emergency 112.
+
+### 4.4 SEO
+
+- A unique title, description and canonical URL on every page. Open Graph and Twitter cards.
+- JSON-LD: ProfessionalService (organisation), Service, FAQPage, BreadcrumbList.
+- Prerendered HTML, so search engines see full content without running JavaScript.
+- `robots.txt` blocks `/admin`. Preview deploys are marked `noindex`.
+- **To do:** generate `sitemap.xml` at build time, and set up Google Search Console and a Google Business Profile.
+
+## 5. Practice dashboard (`/admin`)
+
+| Area | Requirements (built) |
+|---|---|
+| **Sign-in** | Email and password. Session lasts 8 hours (per tab). Locks for 1 minute after 5 failed attempts. Admin pages are hidden from search. |
+| **Overview** | KPI tiles: sessions in the next 7 days with open slots left, this month's paid revenue, awaiting payment (count and ₹), new enquiries. Coming-up list with a *Join* button for today's sessions. New enquiries. Sessions-per-week chart (9 weeks) and by-service chart, each with a table view. |
+| **Bookings** | Search by name, email, phone, booking ID or payment ID. Filter by date range (upcoming, today, past, all), status and service. Paginated list that works on mobile. Detail drawer to edit the service, date and time (reschedule, with clash and blocked-day warnings), video link, booking status (Awaiting payment, Confirmed, Completed, Cancelled, No-show), payment (Unpaid, Paid, Refunded, plus method and reference), client details and private admin notes. One-click **Email client** (pre-written confirmation), **WhatsApp**, **Call**, **Join session**. Add bookings manually (phone or WhatsApp bookings). Delete with confirmation. **Export CSV** for accounts. |
+| **Availability** | Weekly start times per day (add or remove; copy Monday to weekdays). Booking rules: days ahead, minimum notice, unpaid-slot hold time. Days off and holidays, with a warning when existing bookings fall on that day. Live count of open slots. Save or discard. |
+| **Enquiries** | Inbox, New, Replied, Archived, All. Reply by email (pre-filled, which also marks it replied), mark replied, archive, restore, delete. Unread count in the menu. |
+| **Settings** | Razorpay Key ID with a test/live indicator. UPI ID. Name shown on checkout. Change admin email and password. **Export JSON backup / Import JSON / Reset to demo data.** |
+
+## 6. Non-functional requirements
+
+- **Responsive:** 320 px phones up to large desktops. The admin uses a slide-in menu below 992 px. Tested with no horizontal overflow at 390 px.
+- **Performance targets:** LCP under 2.5 s on 4G, CLS under 0.1, INP under 200 ms. Public pages are prerendered and each page's code loads only when needed (initial transfer about 143 kB).
+- **Accessibility, WCAG 2.2 AA:**
+  - Colour contrast meets AA.
+  - Skip link; heading order; focus moves to each new wizard step.
+  - Labelled form fields and errors.
+  - Status shown with text and icon, never colour alone.
+  - Charts have text alternatives and table views.
+  - Reduced-motion support.
+- **Privacy:** no third-party trackers by default. Card and UPI details are handled only by Razorpay. Private admin notes are for scheduling, not clinical records.
+- **Browsers:** current Chrome, Edge, Safari and Firefox; iOS Safari and Android Chrome.
+
+## 7. Phase 2: backend (planned)
+
+The front end already talks to one `DataStore` interface (`src/app/core/data-store.ts`). Phase 2 adds an `ApiStore` with the same methods and changes one line.
+
+**API (suggested: Node/NestJS or Express, with PostgreSQL):**
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /availability` | Free slots (server-side, so they are correct across all visitors) |
+| `POST /bookings` | Validate, lock the slot for N minutes, and create a **Razorpay Order** using the Key Secret on the server |
+| `POST /bookings/:id/verify` | Verify `razorpay_signature` (HMAC-SHA256 of `order_id|payment_id`), then mark the booking paid and confirmed |
+| `POST /webhooks/razorpay` | `payment.captured`, `payment.failed` and `refund.processed`, verified with the webhook secret. This is the source of truth. |
+| `POST /enquiries` | Store and email |
+| `/admin/*` | Bookings, availability, enquiries and settings behind real authentication (hashed passwords, HttpOnly cookies, optional 2FA, audit log) |
+| Notifications | Confirmation and reminder emails (24 h and 1 h) to the client and the practice. Optional WhatsApp (Interakt or Gupshup). Auto-generated Google Meet or Zoom links. |
+
+**Why Phase 2 is needed before going live:**
+
+- **Data stays on one device.** In Phase 1, data lives in each visitor's own browser. Bookings made by real clients on their own devices do not reach the dashboard; only `formEndpoint` emails do.
+- **Payments can't be verified.** Live payments must be verified on a server: order creation, signature checks and webhooks.
+- **The admin sign-in is a demo.** It is checked in the browser and must be replaced with server authentication.
+
+## 8. Razorpay setup
+
+1. Create or log in to a Razorpay account. Switch to **Test mode** and go to **Account & Settings → API Keys → Generate Test Key**.
+2. Paste the **Key ID** (`rzp_test_…`) into **Admin → Settings → Payments**, or into `public/data/settings.json` → `payments.razorpayKeyId` to make it the default for every visitor.
+3. **Never put the Key Secret in the website.** It belongs only in the Phase 2 server's environment variables.
+4. To test, pay with UPI `success@razorpay`, or with a test card from Razorpay's docs (any future expiry and any CVV).
+5. Before going live:
+   - Complete Razorpay KYC.
+   - Build the Phase 2 order, verify and webhook endpoints.
+   - Switch to `rzp_live_…` keys.
+   - Turn on auto-capture.
+
+## 9. Content and launch checklist (needs client input)
+
+- [ ] Therapist name, photo, qualifications and RCI number (`THERAPIST` in `src/app/data/content.ts`)
+- [ ] Phone and WhatsApp number, social links, real session hours
+- [ ] Real weekly availability (Admin → Availability, then export to `public/data/settings.json`)
+- [ ] Razorpay test key now; live keys after Phase 2
+- [ ] UPI ID and/or Razorpay payment links per service (fallback payment)
+- [ ] `SITE.formEndpoint` for email notifications (Formspree or Web3Forms)
+- [ ] Legal review of the privacy and booking policies (DPDP Act 2023)
+- [ ] Replace the demo seed data: empty `public/data/bookings.json` and `enquiries.json` before launch
+- [ ] Change the admin password. Better: Phase 2 authentication.
+- [ ] Domain: point www.roomtobreathe.in to the new host; keep `_redirects` or route redirects for old URLs
+- [ ] Google Search Console, sitemap, Google Business Profile, analytics (privacy-friendly, with consent)
+
+## 10. Acceptance criteria (Phase 1)
+
+- [x] All Wix URLs resolve to equivalent pages; old booking-calendar links redirect to on-site booking.
+- [x] Booking works end to end. Booked slots disappear from availability. A clash produces a friendly message. Razorpay Checkout opens with a test key.
+- [x] Contact enquiries appear in the dashboard.
+- [x] The dashboard guards every admin route, and every admin feature listed in section 5 works on desktop and mobile.
+- [x] The production build passes with 23 prerendered routes and no console errors in an automated browser test.

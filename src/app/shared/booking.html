@@ -1,0 +1,168 @@
+<div class="wizard" id="book">
+  <div class="wizard-top">
+    <div class="progress wizard-progress" role="progressbar" aria-label="Booking progress" [attr.aria-valuenow]="done() ? 4 : step() + 1" aria-valuemin="1" aria-valuemax="4">
+      <div class="progress-bar" [style.width.%]="done() ? 100 : ((step() + 1) / 4) * 100"></div>
+    </div>
+    <span class="wizard-count" aria-live="polite">{{ done() ? 'Done' : 'Step ' + (step() + 1) + ' of 4' }}</span>
+  </div>
+
+  @if (done(); as d) {
+    <div class="wizard-body">
+      <div class="booking-done" tabindex="-1">
+        <div class="done-tick"><app-icon name="check" /></div>
+        <h2 class="m-0">{{ d.via === 'paid' ? 'You are booked in' : 'Your request is in' }}</h2>
+        <p class="lead m-0 text-success-emphasis">{{ service()?.name }} · {{ d.label }}</p>
+        <p class="small m-0">Booking reference <strong>{{ d.id }}</strong>@if (d.reference) { · Payment <strong>{{ d.reference }}</strong> }</p>
+        <p class="m-0" style="max-width:36rem">
+          @if (d.via === 'paid') {
+            Thank you. Your payment of <strong>{{ inr(service()?.price ?? 0) }}</strong> was received and your session is confirmed.
+            We will email your secure video link before the session.
+          } @else {
+            Thank you. We have saved your booking request. Your appointment is confirmed once the session fee of
+            <strong>{{ inr(service()?.price ?? 0) }}</strong> is paid.
+            @if (!d.pay) { We will send you a secure payment link by email. }
+          }
+        </p>
+        @if (d.via !== 'paid' && upi()) { <p class="m-0">You can also pay by UPI to <strong>{{ upi() }}</strong>, adding <strong>{{ d.id }}</strong> as the reference.</p> }
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          @if (d.via !== 'paid' && d.pay) { <a class="btn btn-accent" [href]="d.pay" target="_blank" rel="noopener">Pay {{ inr(service()?.price ?? 0) }} securely</a> }
+          @if (d.ics) { <a class="btn btn-outline-primary" [href]="d.ics" download="room-to-breathe-session.ics">Add to calendar</a> }
+        </div>
+        <p class="small text-muted-rtb m-0">Need to change something? Reply to your confirmation email at least 5 hours before your session.</p>
+      </div>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="wizard-body">
+        <input type="text" formControlName="_gotcha" tabindex="-1" autocomplete="off" class="d-none" aria-hidden="true">
+
+        @switch (step()) {
+          @case (0) {
+            <div class="wizard-step">
+              <h2 tabindex="-1">Choose your session</h2>
+              <p>All sessions are held online by video, from wherever you feel comfortable.</p>
+              <fieldset>
+                <legend class="visually-hidden">Service</legend>
+                <div class="row g-3">
+                  @for (s of services; track s.slug) {
+                    <div class="col-md-4">
+                      <label class="svc-option">
+                        <input type="radio" formControlName="service" [value]="s.slug" name="service" (change)="onServiceChosen()">
+                        <span class="svc-card">
+                          <span class="icon-tile"><app-icon [name]="s.icon" /></span>
+                          <strong>{{ s.name }}</strong>
+                          <span class="svc-meta">{{ s.duration }} · {{ inr(s.price) }}</span>
+                          <span class="svc-desc">{{ s.short }}</span>
+                        </span>
+                      </label>
+                    </div>
+                  }
+                </div>
+                @if (invalid('service')) { <p class="invalid-msg">Please choose a session.</p> }
+              </fieldset>
+            </div>
+          }
+          @case (1) {
+            <div class="wizard-step">
+              <h2 tabindex="-1">Pick a date and time</h2>
+              <p>{{ service()?.name }} · {{ service()?.duration }}. Times are shown in India Standard Time (IST). Your slot is confirmed once payment is received.</p>
+              @if (error()) { <div class="form-status error mb-3" role="alert">{{ error() }}</div> }
+              @if (!ready()) {
+                <p class="text-muted-rtb">Loading available times…</p>
+              } @else if (!days().length) {
+                <p class="text-muted-rtb">No online slots are open right now. Please <a [href]="'mailto:' + site.email">email us</a> and we will find a time.</p>
+              } @else {
+                <div class="date-strip" role="group" aria-label="Available dates">
+                  @for (d of days(); track d.iso) {
+                    <button type="button" class="date-chip" [attr.aria-pressed]="selectedDay()?.iso === d.iso" (click)="pickDay(d)"
+                            [attr.aria-label]="fmtDate(d.iso, { weekday: 'long', day: 'numeric', month: 'long' })">
+                      <span>{{ fmtDate(d.iso, { weekday: 'short' }) }}</span><strong>{{ fmtDate(d.iso, { day: 'numeric' }) }}</strong><span>{{ fmtDate(d.iso, { month: 'short' }) }}</span>
+                    </button>
+                  }
+                </div>
+                <fieldset>
+                  <legend class="form-label">Available times</legend>
+                  <div class="choices slots">
+                    @for (t of selectedDay()?.slots ?? []; track t) {
+                      <label class="choice"><input type="radio" formControlName="time" [value]="t" name="time"><span>{{ fmtTime(t) }}</span></label>
+                    }
+                  </div>
+                  @if (invalid('time')) { <p class="invalid-msg">Please choose a time.</p> }
+                </fieldset>
+              }
+            </div>
+          }
+          @case (2) {
+            <div class="wizard-step">
+              <h2 tabindex="-1">Your details</h2>
+              <p>We use these only to arrange and confirm your session.</p>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="b-name">Full name *</label>
+                  <input class="form-control" id="b-name" formControlName="name" name="name" autocomplete="name" [class.is-invalid]="invalid('name')">
+                  <div class="invalid-feedback">Please enter your name.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="b-email">Email address *</label>
+                  <input class="form-control" id="b-email" type="email" formControlName="email" name="email" autocomplete="email" [class.is-invalid]="invalid('email')">
+                  <div class="invalid-feedback">Please enter a valid email.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="b-phone">Phone or WhatsApp *</label>
+                  <input class="form-control" id="b-phone" type="tel" formControlName="phone" name="phone" autocomplete="tel" [class.is-invalid]="invalid('phone')">
+                  <div class="invalid-feedback">Please enter a phone number.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="b-first">Is this your first session with us?</label>
+                  <select class="form-select" id="b-first" formControlName="firstSession"><option>Yes, my first session</option><option>No, I am a returning client</option></select>
+                </div>
+              </div>
+              <fieldset>
+                <legend class="form-label">Who is this session for? *</legend>
+                <div class="choices">
+                  @for (w of whoOptions; track w) { <label class="choice"><input type="radio" formControlName="who" [value]="w" name="who"><span>{{ w }}</span></label> }
+                </div>
+                @if (invalid('who')) { <p class="invalid-msg">Please choose one.</p> }
+              </fieldset>
+              <div>
+                <label class="form-label" for="b-notes">Anything you'd like us to know beforehand? <span class="fw-normal text-muted-rtb">(optional)</span></label>
+                <textarea class="form-control" id="b-notes" rows="3" formControlName="notes"></textarea>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="b-policy" formControlName="policy" name="policy" [class.is-invalid]="invalid('policy')">
+                <label class="form-check-label small text-muted-rtb" for="b-policy">I have read the <a routerLink="/booking-policy" target="_blank">booking policy</a> and agree that my details may be used to arrange my session, as described in the <a routerLink="/privacy-policy" target="_blank">privacy policy</a>.</label>
+                <div class="invalid-feedback">Please confirm to continue.</div>
+              </div>
+            </div>
+          }
+          @case (3) {
+            <div class="wizard-step">
+              <h2 tabindex="-1">Review and confirm</h2>
+              <p>Please check your booking details.@if (keyId()) { You will pay securely with Razorpay (UPI, cards, net banking and wallets). }</p>
+              <dl class="summary">
+                <div><dt>Session</dt><dd>{{ service()?.name }} · {{ service()?.duration }}</dd></div>
+                <div><dt>Date &amp; time</dt><dd>{{ label() }}</dd></div>
+                <div><dt>Fee</dt><dd>{{ inr(service()?.price ?? 0) }}</dd></div>
+                <div><dt>Name</dt><dd>{{ form.controls.name.value }}</dd></div>
+                <div><dt>Email</dt><dd>{{ form.controls.email.value }}</dd></div>
+                <div><dt>Phone</dt><dd>{{ form.controls.phone.value }}</dd></div>
+              </dl>
+              @if (keyId() && keyId().startsWith('rzp_test_')) { <p class="small text-muted-rtb mb-2"><span class="badge text-bg-warning">Test mode</span> No real money is charged. Use UPI ID <code>success&#64;razorpay</code> or a Razorpay test card.</p> }
+              @if (error()) { <div class="form-status error" role="alert">{{ error() }}</div> }
+            </div>
+          }
+        }
+      </div>
+      <div class="wizard-nav">
+        @if (step() > 0) { <button class="btn btn-outline-primary" type="button" (click)="go(step() - 1)">Back</button> } @else { <span></span> }
+        @if (step() < 3) {
+          <button class="btn btn-primary" type="button" (click)="next()">Continue <app-icon name="arrow" /></button>
+        } @else {
+          <button class="btn btn-accent" type="submit" [disabled]="sending()">
+            {{ sending() ? 'Please wait…' : keyId() ? (pending() ? 'Try payment again' : 'Pay ' + inr(service()?.price ?? 0) + ' and confirm') : 'Request booking' }} <app-icon name="arrow" />
+          </button>
+        }
+      </div>
+    </form>
+  }
+</div>

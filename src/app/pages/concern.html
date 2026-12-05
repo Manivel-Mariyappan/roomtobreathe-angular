@@ -1,0 +1,72 @@
+@let c = this.c();
+<app-page-hero [crumbs]="[['Concerns', 'concerns'], [c.name, c.slug]]" [eyebrow]="c.name" [heading]="c.lead" [icon]="c.icon">
+  <div class="d-flex flex-wrap gap-3 mt-4">
+    <a class="btn btn-accent" routerLink="/book-online" [queryParams]="{ service: rec().slug }" fragment="book">Book {{ rec().name }} <app-icon name="arrow" /></a>
+    <a class="btn btn-outline-primary" routerLink="/take-an-assessment">Take the assessment</a>
+  </div>
+</app-page-hero>
+
+<section class="section"><div class="container">
+  <div class="row align-items-center g-5">
+    <div class="col-lg-6 prose lead" appReveal>@for (p of c.intro; track $index) { <p>{{ p }}</p> }</div>
+    <div class="col-lg-6" appReveal><app-art [variant]="index()" [wide]="true" /></div>
+  </div>
+</div></section>
+
+<section class="section bg-sage"><div class="container">
+  <div class="section-head" appReveal><p class="eyebrow">Recognising the signs</p><h2>Does this sound familiar?</h2></div>
+  <ul class="signs row g-3">
+    @for (s of c.signs; track $index) { <li class="col-md-6 col-xl-4"><div class="sign" appReveal>{{ s }}</div></li> }
+  </ul>
+  <div class="signs-band" appReveal><p>If some of this resonates, you don't have to carry it alone.</p>
+    <a class="btn btn-light btn-sm" routerLink="/take-an-assessment">Take the assessment <app-icon name="arrow" /></a></div>
+</div></section>
+
+<section class="section"><div class="container">
+  <div class="row g-5">
+    <div class="col-lg-5" appReveal><p class="eyebrow">Understanding</p><h2>Understanding what you're going through</h2></div>
+    <div class="col-lg-7 prose" appReveal>@for (p of c.understanding; track $index) { <p>{{ p }}</p> }</div>
+  </div>
+</div></section>
+
+@if (c.cards.length) {
+  <section class="section bg-cream"><div class="container">
+    <div class="section-head" appReveal><p class="eyebrow">How we support</p><h2>{{ c.cardsTitle }}</h2></div>
+    <div class="row g-4">
+      @for (k of c.cards; track k.title) {
+        <div class="col-md-6" [class.col-lg-3]="c.cards.length === 4" [class.col-lg-4]="c.cards.length !== 4">
+          <div class="card h-100" appReveal><div class="card-body"><h3>{{ k.title }}</h3><p class="mb-0">{{ k.text }}</p></div></div>
+        </div>
+      }
+    </div>
+  </div></section>
+}
+
+<section class="section"><div class="container">
+  <div class="row g-5">
+    <div class="col-lg-5"><div class="sticky-lg" appReveal><p class="eyebrow">How therapy can help</p><h2>A supportive space to make sense of it</h2><p class="lead mt-3">{{ c.helpIntro }}</p></div></div>
+    <div class="col-lg-7" appReveal>
+      <ol class="help-list">@for (h of c.helps; track $index) { <li><span>{{ h }}</span></li> }</ol>
+      <p class="note">{{ c.note }}</p>
+    </div>
+  </div>
+</div></section>
+
+@if (c.approaches.length) {
+  <section class="section bg-cream"><div class="container">
+    <div class="section-head" appReveal><p class="eyebrow">Approaches we use</p><h2>Evidence-informed, gently applied</h2></div>
+    <div class="row g-4">
+      @for (a of c.approaches; track a.title) {
+        <div class="col-md-4"><div class="card h-100" appReveal><div class="card-body"><div class="icon-tile"><app-icon name="leaf" /></div><h3>{{ a.title }}</h3><p class="mb-0">{{ a.text }}</p></div></div></div>
+      }
+    </div>
+  </div></section>
+}
+
+<app-cta-band [heading]="c.closingTitle" [text]="c.closing" />
+
+<section class="section-tight pb-5"><div class="container">
+  <div class="section-head mb-4" appReveal><p class="eyebrow">Related</p><h2 class="h1">You might also explore</h2></div>
+  <app-concern-tiles [items]="related()" />
+  <div class="mt-5"><app-crisis-box /></div>
+</div></section>

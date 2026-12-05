@@ -1,0 +1,58 @@
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header" [class.scrolled]="scrolled()">
+  <nav class="navbar navbar-expand-xl" aria-label="Main">
+    <div class="container">
+      <a class="brand navbar-brand me-xl-4" routerLink="/">
+        <img class="brand-logo" src="assets/img/logo.png" alt="" width="309" height="260">
+        <span class="brand-name">Room to Breathe<small>Online therapy</small></span>
+      </a>
+      <div class="d-flex align-items-center gap-2 order-xl-last">
+        <a class="btn btn-outline-primary btn-sm d-none d-xl-inline-flex" routerLink="/take-an-assessment">Take the assessment</a>
+        <a class="btn btn-primary btn-sm d-none d-sm-inline-flex" routerLink="/book-online" fragment="book">Book a session</a>
+        <button class="navbar-toggler d-xl-none" type="button" (click)="menuOpen.set(!menuOpen())"
+                [attr.aria-expanded]="menuOpen()" aria-controls="main-nav" [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
+      <div class="collapse navbar-collapse" id="main-nav" [class.show]="menuOpen()">
+        <ul class="navbar-nav mx-xl-auto gap-xl-1">
+          <li class="nav-item dropdown" (mouseenter)="hoverOpen('services')" (mouseleave)="hoverClose()">
+            <button class="nav-link" type="button" [class.show]="openDropdown() === 'services'" (click)="toggle('services')"
+                    [attr.aria-expanded]="openDropdown() === 'services'" aria-controls="dd-services">Services <app-icon name="chevron" /></button>
+            <div class="dropdown-menu" id="dd-services" [class.show]="openDropdown() === 'services'">
+              @for (s of services; track s.slug) {
+                <a class="dropdown-item" [routerLink]="['/service-page', s.slug]">
+                  <span class="dd-icon"><app-icon [name]="s.icon" /></span>
+                  <span><strong>{{ s.name }}</strong><span class="dd-sub">{{ s.duration }} · {{ inr(s.price) }}</span></span>
+                </a>
+              }
+              <div class="dd-foot"><a class="dropdown-item" routerLink="/book-online">Compare and book <app-icon name="arrow" /></a></div>
+            </div>
+          </li>
+          <li class="nav-item dropdown" (mouseenter)="hoverOpen('concerns')" (mouseleave)="hoverClose()">
+            <button class="nav-link" type="button" [class.show]="openDropdown() === 'concerns'" (click)="toggle('concerns')"
+                    [attr.aria-expanded]="openDropdown() === 'concerns'" aria-controls="dd-concerns">Concerns <app-icon name="chevron" /></button>
+            <div class="dropdown-menu mega" id="dd-concerns" [class.show]="openDropdown() === 'concerns'">
+              <div class="mega-grid">
+                @for (c of concerns; track c.slug) {
+                  <a class="dropdown-item" [routerLink]="['/', c.slug]"><span class="dd-icon"><app-icon [name]="c.icon" /></span><strong>{{ c.name }}</strong></a>
+                }
+              </div>
+              <div class="dd-foot"><a class="dropdown-item" routerLink="/concerns">Explore all concerns <app-icon name="arrow" /></a></div>
+            </div>
+          </li>
+          <li class="nav-item"><a class="nav-link" routerLink="/how-therapy-works" routerLinkActive="active">How it works</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/about-us" routerLinkActive="active">About</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/blogs-resources" routerLinkActive="active">Resources</a></li>
+          <li class="nav-item d-xl-none"><a class="nav-link" routerLink="/faq" routerLinkActive="active">FAQ</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/contact-us" routerLinkActive="active">Contact</a></li>
+        </ul>
+        <div class="d-grid gap-2 d-xl-none mt-3">
+          <a class="btn btn-primary" routerLink="/book-online" fragment="book">Book a session</a>
+          <a class="btn btn-outline-primary" routerLink="/take-an-assessment">Take the assessment</a>
+          <p class="small text-muted-rtb mt-2 mb-0">In crisis? Call Tele-MANAS <a href="tel:14416">14416</a> (24×7, free) or <a href="tel:112">112</a>.</p>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>

@@ -1,0 +1,90 @@
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <p class="eyebrow">Online therapy · {{ site.city }} &amp; across India</p>
+        <h1>A safe space to <em>pause</em>, heal and grow.</h1>
+        <p class="lead mt-4" style="max-width:34rem">Confidential, compassionate online therapy for the things that feel heavy: anxiety, low mood, relationships, work, grief and growing up. Sessions are warm, unhurried and held from wherever you feel safe.</p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a class="btn btn-accent" routerLink="/book-online" fragment="book">Book a session <app-icon name="arrow" /></a>
+          <a class="btn btn-outline-primary" routerLink="/take-an-assessment">Take the 2-minute assessment</a>
+        </div>
+        <div class="hero-meta mt-4 pt-2">
+          <span><app-icon name="lock" /> Private &amp; confidential</span>
+          <span><app-icon name="video" /> 100% online</span>
+          <span><app-icon name="calendar" /> Sessions from {{ inr(1500) }}</span>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="orb-wrap" aria-hidden="true">
+          <div class="orb-ring"></div><div class="orb-ring r2"></div><div class="orb-ring r3"></div>
+          <div class="orb"><span class="orb-label">Breathe</span></div>
+          <div class="orb-chip c1"><app-icon name="heart" /> Heard, not judged</div>
+          <div class="orb-chip c2"><app-icon name="leaf" /> At your own pace</div>
+          <div class="orb-chip c3"><app-icon name="shield" /> Safe &amp; private</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pb-5"><div class="container">
+  <div class="trust-strip row g-0 gap-px" appReveal style="gap:1px">
+    <div class="col-sm-6 col-lg"><div><strong>Confidential by design</strong><span>Private sessions. What you share stays between you and your therapist.</span></div></div>
+    <div class="col-sm-6 col-lg"><div><strong>Evidence-informed</strong><span>CBT, mindfulness-based practice and behavioural activation.</span></div></div>
+    <div class="col-sm-6 col-lg"><div><strong>Unhurried &amp; warm</strong><span>Built on warmth, trust and respect, at your pace.</span></div></div>
+    <div class="col-sm-6 col-lg"><div><strong>Clear, fair fees</strong><span>Transparent pricing, confirmed when you book.</span></div></div>
+  </div>
+</div></section>
+
+<section class="section bg-cream"><div class="container">
+  <div class="row align-items-center g-5">
+    <div class="col-lg-6" appReveal><app-art [variant]="0" captionTitle="Your space, your pace" captionText="Sessions from wherever you feel most at ease." /></div>
+    <div class="col-lg-6" appReveal>
+      <p class="eyebrow">About us</p>
+      <h2>A space to pause, breathe and be <em class="accent">heard</em>.</h2>
+      <p class="lead mt-3">Room to Breathe is an online therapy practice built on warmth, trust and respect. Sessions offer a calm, private place to explore what matters to you, at your own pace.</p>
+      <p class="text-muted-rtb">Whether you are carrying something specific or simply feel that something isn't quite right, therapy gives you time and space that is entirely yours, with someone trained to listen and to help you find a way forward.</p>
+      <a class="link-arrow" routerLink="/about-us">Meet the practice <app-icon name="arrow" /></a>
+    </div>
+  </div>
+</div></section>
+
+<section class="section"><div class="container">
+  <div class="section-head text-center" appReveal><p class="eyebrow">What brings you here</p><h2>Support for what you're carrying</h2>
+    <p>Every story is different. Explore the areas we support, and recognise that reaching out is already a meaningful step.</p></div>
+  <app-concern-tiles />
+  <p class="text-center mt-5"><a class="btn btn-outline-primary" routerLink="/concerns">Find your concern <app-icon name="arrow" /></a></p>
+</div></section>
+
+<section class="section bg-green"><div class="container">
+  <div class="section-head" appReveal><p class="eyebrow">How therapy works</p><h2>Three gentle steps to begin</h2>
+    <p>No referrals, no waiting rooms. Just a simple path to a conversation that's about you.</p></div>
+  <app-steps />
+  <p class="mt-5 mb-0"><a class="btn btn-outline-light" routerLink="/how-therapy-works">What to expect in detail <app-icon name="arrow" /></a></p>
+</div></section>
+
+<section class="section"><div class="container">
+  <div class="section-head text-center" appReveal><p class="eyebrow">Services &amp; fees</p><h2>Explore the support that feels right for you</h2>
+    <p>Personalised online therapy to help you feel heard, build resilience and move forward with greater clarity and confidence.</p></div>
+  <app-service-cards />
+  <p class="text-center text-muted-rtb small mt-4">All sessions are held online by video. <a routerLink="/booking-policy">Booking policy</a></p>
+</div></section>
+
+<section class="section bg-sage"><div class="container">
+  <div class="row align-items-center g-5">
+    <div class="col-lg-6 order-lg-2"><app-breathing /></div>
+    <div class="col-lg-6" appReveal><p class="eyebrow">A moment for you</p><h2>Room to breathe, right now.</h2>
+      <p class="lead mt-3">Slow breathing gently signals to your nervous system that it is safe to settle. Try a minute or two before you continue, or whenever the day feels like a lot.</p>
+      <a class="link-arrow" routerLink="/blogs-resources">More self-care tools <app-icon name="arrow" /></a></div>
+  </div>
+</div></section>
+
+<section class="section"><div class="container narrow">
+  <div class="section-head text-center" appReveal><p class="eyebrow">Questions</p><h2>Things people often ask</h2></div>
+  <app-faq-list [items]="faqs" />
+  <p class="text-center mt-4"><a class="link-arrow" routerLink="/faq">See all questions <app-icon name="arrow" /></a></p>
+</div></section>
+
+<app-cta-band />
+<section class="pb-5"><div class="container narrow"><app-crisis-box /></div></section>

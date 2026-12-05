@@ -1,0 +1,90 @@
+<app-page-hero [crumbs]="[['Take an assessment', 'take-an-assessment']]" eyebrow="Take an assessment" heading="Find your starting point"
+  lead="This short, private reflection helps you notice how you've been feeling and what you hope to change. Your responses help us prepare, so your first conversation can focus on what matters most to you.">
+  <div class="d-flex flex-wrap gap-2 mt-4"><span class="pill">About 2 minutes</span><span class="pill">4 short steps</span><span class="pill">Not a diagnosis</span></div>
+</app-page-hero>
+
+<section class="section pt-5"><div class="container narrow">
+  <div class="wizard">
+    <div class="wizard-top">
+      <div class="progress wizard-progress" role="progressbar" aria-label="Assessment progress" [attr.aria-valuenow]="step() + 1" aria-valuemin="1" aria-valuemax="4">
+        <div class="progress-bar" [style.width.%]="((step() + 1) / 4) * 100"></div>
+      </div>
+      <span class="wizard-count" aria-live="polite">Step {{ step() + 1 }} of 4</span>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="wizard-body">
+        <input type="text" formControlName="_gotcha" tabindex="-1" autocomplete="off" class="d-none" aria-hidden="true">
+        @switch (step()) {
+          @case (0) {
+            <div class="wizard-step">
+              <h2 tabindex="-1">A little about you</h2><p>Only the essentials. Everything you share is kept confidential.</p>
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="a-fn">First name *</label><input class="form-control" id="a-fn" formControlName="firstName" autocomplete="given-name" [class.is-invalid]="invalid('firstName')"><div class="invalid-feedback">Please enter your first name.</div></div>
+                <div class="col-md-6"><label class="form-label" for="a-ln">Last name *</label><input class="form-control" id="a-ln" formControlName="lastName" autocomplete="family-name" [class.is-invalid]="invalid('lastName')"><div class="invalid-feedback">Please enter your last name.</div></div>
+                <div class="col-md-6"><label class="form-label" for="a-em">Email address *</label><input class="form-control" id="a-em" type="email" formControlName="email" autocomplete="email" [class.is-invalid]="invalid('email')"><div class="invalid-feedback">Please enter a valid email.</div></div>
+                <div class="col-md-6"><label class="form-label" for="a-ph">Phone <span class="fw-normal text-muted-rtb">(optional)</span></label><input class="form-control" id="a-ph" type="tel" formControlName="phone" autocomplete="tel"></div>
+              </div>
+              <fieldset><legend class="form-label">Who is this support for? *</legend>
+                <div class="choices">@for (w of whoOptions; track w) { <label class="choice"><input type="radio" formControlName="who" [value]="w" name="who"><span>{{ w }}</span></label> }</div>
+                @if (invalid('who')) { <p class="invalid-msg">Please choose one.</p> }
+              </fieldset>
+            </div>
+          }
+          @case (1) {
+            <div class="wizard-step">
+              <h2 tabindex="-1">What's on your mind?</h2><p>Choose anything that feels relevant, and share as much or as little as you like.</p>
+              <fieldset><legend class="form-label">Areas you'd like support with</legend>
+                <div class="choices" formArrayName="concerns">@for (n of concernNames; track n; let i = $index) { <label class="choice"><input type="checkbox" [formControlName]="i"><span>{{ n }}</span></label> }</div>
+              </fieldset>
+              <div><label class="form-label" for="a-why">What brings you here? *</label><textarea class="form-control" id="a-why" rows="4" formControlName="whatBringsYou" placeholder="In your own words…" [class.is-invalid]="invalid('whatBringsYou')"></textarea><div class="invalid-feedback">Please share a few words.</div></div>
+              <div><label class="form-label" for="a-dur">How long have you felt this way? *</label>
+                <select class="form-select" id="a-dur" formControlName="duration" [class.is-invalid]="invalid('duration')"><option value="">Choose one</option>@for (d of durations; track d) { <option [value]="d">{{ d }}</option> }</select>
+                <div class="invalid-feedback">Please choose one.</div></div>
+            </div>
+          }
+          @case (2) {
+            <div class="wizard-step">
+              <h2 tabindex="-1">How have you been feeling?</h2><p>There are no right answers. Go with your first instinct.</p>
+              <div><label class="form-label" for="a-stress">Current stress level</label><p class="small text-muted-rtb mb-2">1 is very low, 5 is extremely high.</p>
+                <input class="form-range" id="a-stress" type="range" min="1" max="5" step="1" formControlName="stressLevel" (input)="stress.set(+$any($event.target).value)" [attr.aria-valuetext]="stressLabel()">
+                <div class="d-flex justify-content-between small text-muted-rtb"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+                <output class="range-value" for="a-stress">{{ stressLabel() }}</output></div>
+              <fieldset><legend class="form-label">How much is this affecting your daily life?</legend>
+                <div class="choices">@for (o of impactOptions; track o) { <label class="choice"><input type="radio" formControlName="dailyImpact" [value]="o" name="dailyImpact"><span>{{ o }}</span></label> }</div></fieldset>
+              <fieldset><legend class="form-label">Have you had therapy before?</legend>
+                <div class="choices">@for (o of priorOptions; track o) { <label class="choice"><input type="radio" formControlName="previousTherapy" [value]="o" name="previousTherapy"><span>{{ o }}</span></label> }</div></fieldset>
+            </div>
+          }
+          @case (3) {
+            <div class="wizard-step">
+              <h2 tabindex="-1">Your preferences</h2><p>We'll use this to suggest times and a good place to start.</p>
+              <fieldset><legend class="form-label">Preferred session times</legend>
+                <div class="choices" formArrayName="times">@for (t of times; track t; let i = $index) { <label class="choice"><input type="checkbox" [formControlName]="i"><span>{{ t }}</span></label> }</div></fieldset>
+              <div><label class="form-label" for="a-else">Anything else we should know? <span class="fw-normal text-muted-rtb">(optional)</span></label><textarea class="form-control" id="a-else" rows="3" formControlName="anythingElse"></textarea></div>
+              @let rec = recommendation();
+              <div class="result-card"><h3 class="h6 fw-semibold mb-1" style="font-family:inherit">A suggested starting point</h3>
+                <p class="mb-1"><strong>{{ rec.name }}</strong>. {{ rec.why }}</p>
+                <p class="small text-muted-rtb mb-0">This is a guide, not a diagnosis. Your therapist will talk this through with you.</p></div>
+              @if (stress() >= 5) { <app-crisis-box /> }
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="a-consent" formControlName="consent" [class.is-invalid]="invalid('consent')">
+                <label class="form-check-label small text-muted-rtb" for="a-consent">I agree that Room to Breathe may store these responses securely to prepare for my sessions, as described in the <a routerLink="/privacy-policy">privacy policy</a>.</label>
+                <div class="invalid-feedback">Please confirm to continue.</div>
+              </div>
+              @if (status(); as s) { <div class="form-status" [class.success]="s.type === 'success'" [class.error]="s.type === 'error'" role="status">{{ s.text }}</div> }
+              <p class="small text-muted-rtb mb-0">Send your responses first, then book when you're ready:
+                <a routerLink="/book-online" [queryParams]="{ service: rec.slug }" fragment="book">Book {{ rec.name }}</a></p>
+            </div>
+          }
+        }
+      </div>
+      <div class="wizard-nav">
+        @if (step() > 0) { <button class="btn btn-outline-primary" type="button" (click)="go(step() - 1)">Back</button> } @else { <span></span> }
+        @if (step() < 3) { <button class="btn btn-primary" type="button" (click)="next()">Continue <app-icon name="arrow" /></button> }
+        @else { <button class="btn btn-primary" type="submit" [disabled]="sending()">{{ sending() ? 'Sending…' : 'Send my responses' }}</button> }
+      </div>
+    </form>
+  </div>
+  <p class="text-center text-muted-rtb small mt-4">This reflection is not a diagnostic tool and does not replace a professional assessment.</p>
+  <div class="mt-3"><app-crisis-box /></div>
+</div></section>

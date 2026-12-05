@@ -1,0 +1,62 @@
+[
+  {
+    "id": "ENQ-1001",
+    "createdAt": "2026-12-04T10:15:00+05:30",
+    "name": "Kavitha R.",
+    "email": "kavitha.demo@example.com",
+    "phone": "",
+    "subject": "Question about services or fees",
+    "message": "Hello, do you offer a sliding scale for students? I am a postgraduate student in Chennai.",
+    "replyBy": "Email",
+    "status": "new",
+    "demo": true
+  },
+  {
+    "id": "ENQ-1002",
+    "createdAt": "2026-12-03T11:15:00+05:30",
+    "name": "Rahul S.",
+    "email": "rahul.demo@example.com",
+    "phone": "",
+    "subject": "Child or adolescent support",
+    "message": "My 15-year-old son is struggling with exam anxiety. Do you work with teenagers, and would the first session include us as parents?",
+    "replyBy": "Email",
+    "status": "new",
+    "demo": true
+  },
+  {
+    "id": "ENQ-1003",
+    "createdAt": "2026-12-01T12:15:00+05:30",
+    "name": "Anita M.",
+    "email": "anita.demo@example.com",
+    "phone": "",
+    "subject": "Booking a first session",
+    "message": "I would prefer Saturday mornings. Is there usually availability?",
+    "replyBy": "Email",
+    "status": "replied",
+    "demo": true
+  },
+  {
+    "id": "ENQ-1004",
+    "createdAt": "2026-11-26T13:15:00+05:30",
+    "name": "Joseph P.",
+    "email": "joseph.demo@example.com",
+    "phone": "",
+    "subject": "Careers",
+    "message": "I am an RCI-registered clinical psychologist with 4 years of experience. Are you hiring for online sessions?",
+    "replyBy": "Email",
+    "status": "archived",
+    "demo": true
+  },
+  {
+    "id": "ENQ-1005",
+    "createdAt": "2026-11-23T14:15:00+05:30",
+    "name": "Swathi K.",
+    "email": "swathi.demo@example.com",
+    "phone": "",
+    "subject": "Rescheduling an appointment",
+    "message": "I need to move my session on Thursday to the following week if possible.",
+    "replyBy": "Email",
+    "status": "replied",
+    "demo": true
+  }
+]
