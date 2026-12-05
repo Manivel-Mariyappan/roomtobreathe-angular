@@ -18,6 +18,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { CONCERNS } from '../data/content';
+import { DataStore } from '../core/data-store';
 import { FormService } from '../core/form.service';
 import { SeoService } from '../core/seo.service';
 import { Icon } from '../shared/icon';
@@ -26,7 +27,7 @@ import { CrisisBox, PageHero } from '../shared/sections';
 const STEP_FIELDS = [
   ['firstName', 'lastName', 'email', 'who'],
   ['whatBringsYou', 'duration'],
-  [],
+  ['selfHarm'],
   ['consent'],
 ];
 const STRESS = ['', 'Very low', 'Low', 'Moderate', 'High', 'Extremely high'];
@@ -57,6 +58,10 @@ export class AssessmentPage {
     'Yes, in the past',
     'Yes, currently',
   ];
+  // asked of everyone, the way a clinician would at intake
+  protected readonly riskOptions = ['No', 'Sometimes', 'Often', "I'd rather not say"];
+  protected readonly selfHarm = signal('');
+  protected readonly atRisk = computed(() => ['Sometimes', 'Often'].includes(this.selfHarm()));
   protected readonly durations = [
     'Less than a month',
     '1 to 6 months',
@@ -72,6 +77,7 @@ export class AssessmentPage {
 
   private readonly fb = inject(FormBuilder);
   private readonly forms = inject(FormService);
+  private readonly store = inject(DataStore);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -89,6 +95,7 @@ export class AssessmentPage {
     duration: new FormControl<string | null>(null, Validators.required),
     stressLevel: [3],
     dailyImpact: [''],
+    selfHarm: ['', Validators.required],
     previousTherapy: [''],
     times: this.fb.array(this.times.map(() => new FormControl(false, { nonNullable: true }))),
     anythingElse: [''],
@@ -171,8 +178,42 @@ export class AssessmentPage {
     if (this.form.invalid) return;
     this.sending.set(true);
     const v = this.form.getRawValue();
+    const name = `${v.firstName.trim()} ${v.lastName.trim()}`;
+    const suggested = this.recommendation().name;
     try {
-      const via = await this.forms.submit(`Assessment: ${v.firstName} ${v.lastName}`, {
+      // keep a copy in the admin so the front desk sees it, flagged if there's a safety concern
+      let saved = false;
+      if (!v._gotcha) {
+        try {
+          await this.store.createEnquiry({
+            name,
+            email: v.email.trim(),
+            phone: v.phone.trim(),
+            subject: `Assessment: ${suggested}`,
+            message: [
+              `For: ${v.who}`,
+              `Concerns: ${this.concernNames.filter((_, i) => v.concerns[i]).join(', ') || 'not chosen'}`,
+              `What brings them here: ${v.whatBringsYou.trim()}`,
+              `How long: ${v.duration}`,
+              `Stress: ${v.stressLevel} of 5 (${STRESS[v.stressLevel]})`,
+              `Daily life affected: ${v.dailyImpact || 'not answered'}`,
+              `Thoughts of self-harm (last 2 weeks): ${v.selfHarm}`,
+              `Therapy before: ${v.previousTherapy || 'not answered'}`,
+              `Good times: ${this.times.filter((_, i) => v.times[i]).join(', ') || 'any'}`,
+              v.anythingElse.trim() ? `Anything else: ${v.anythingElse.trim()}` : '',
+            ]
+              .filter(Boolean)
+              .join('\n'),
+            replyBy: v.phone.trim() ? 'Phone' : 'Email',
+            channel: 'website',
+            safety: this.atRisk(),
+          });
+          saved = true;
+        } catch {
+          /* store unavailable; the email copy below still goes */
+        }
+      }
+      const payload = {
         first_name: v.firstName,
         last_name: v.lastName,
         email: v.email,
@@ -183,18 +224,27 @@ export class AssessmentPage {
         duration: v.duration,
         stress_level: `${v.stressLevel} (${STRESS[v.stressLevel]})`,
         daily_impact: v.dailyImpact,
+        self_harm_thoughts: v.selfHarm,
         previous_therapy: v.previousTherapy,
         preferred_times: this.times.filter((_, i) => v.times[i]),
         anything_else: v.anythingElse,
-        suggested_service: this.recommendation().name,
+        suggested_service: suggested,
         _gotcha: v._gotcha,
-      });
+      };
+      // mail app only if nothing else could take the answers
+      const via =
+        this.forms.hasEndpoint || !saved
+          ? await this.forms.submit(`Assessment: ${name}`, payload)
+          : 'sent';
+      const thanks =
+        via === 'sent'
+          ? 'Thank you for sharing this. We will be in touch soon to arrange your first session.'
+          : 'Your email app should now open with your responses ready to send to us.';
       this.status.set({
         type: 'success',
-        text:
-          via === 'sent'
-            ? 'Thank you for sharing this. We will be in touch soon to arrange your first session.'
-            : 'Your email app should now open with your responses ready to send to us.',
+        text: this.atRisk()
+          ? `${thanks} If at any point you feel unsafe, please don't wait for us: call Tele-MANAS on 14416 (free, 24×7) or 112.`
+          : thanks,
       });
     } catch {
       this.status.set({

@@ -58,6 +58,14 @@ const FOLLOW_UP_IN = [
     >
       <div class="row g-3">
         <div class="col-lg-7">
+          @if (enquiry.safety) {
+            <div class="alert alert-danger" role="alert">
+              <strong>Safety concern.</strong> On the assessment this person said they've had
+              thoughts of self-harm or of not wanting to be alive in the last two weeks. Please
+              contact them today, check they are safe, and share Tele-MANAS (14416) or 112 if
+              needed. Note what was done in the comments.
+            </div>
+          }
           <admin-card
             heading="Message"
             [subtitle]="'Received ' + formatDateTime(enquiry.createdAt)"

@@ -151,7 +151,24 @@ export class EnquiriesPage {
       width: 120,
       valueFormatter: (p) => channelName((p.value as string) || 'website'),
     },
-    { headerName: 'Subject', field: 'subject', flex: 1.2, minWidth: 200 },
+    {
+      headerName: 'Subject',
+      field: 'subject',
+      flex: 1.2,
+      minWidth: 200,
+      cellRenderer: (p: ICellRendererParams<Enquiry>) => {
+        const span = document.createElement('span');
+        if (p.data?.safety) {
+          const flag = document.createElement('span');
+          flag.className = 'badge text-bg-danger me-2';
+          flag.textContent = 'Safety';
+          flag.title = 'Mentioned thoughts of self-harm on the assessment';
+          span.append(flag);
+        }
+        span.append(p.data?.subject ?? '');
+        return span;
+      },
+    },
     { headerName: 'Message', field: 'message', flex: 1.5, minWidth: 220, tooltipField: 'message' },
     { headerName: 'Email', field: 'email', width: 210 },
     { headerName: 'Phone', field: 'phone', width: 130 },

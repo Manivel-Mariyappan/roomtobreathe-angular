@@ -102,6 +102,8 @@ export class DashboardPage {
       hold = this.store.settings()?.availability.holdMinutes ?? 15;
     const soon = addDays(t, 2);
     return {
+      // said on the assessment they've had thoughts of self-harm; first thing to see
+      safety: this.enquiries().filter((e) => e.safety && e.status === 'new'),
       today: all.filter((b) => b.date === t && b.status === 'confirmed'),
       noLink: all.filter(
         (b) =>

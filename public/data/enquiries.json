@@ -1,5 +1,19 @@
 [
   {
+    "id": "ENQ-1009",
+    "createdAt": "2026-12-05T21:40:00+05:30",
+    "name": "Divya M.",
+    "email": "divya.demo@example.com",
+    "phone": "9000012345",
+    "subject": "Assessment: Individual Therapy",
+    "message": "For: Myself\nConcerns: Depression & Mood Concerns, Workplace Well-Being\nWhat brings them here: Feeling very low since changing jobs, not sleeping well.\nHow long: 1 to 6 months\nStress: 5 of 5 (Extremely high)\nDaily life affected: Very much\nThoughts of self-harm (last 2 weeks): Sometimes\nTherapy before: No, this is my first time\nGood times: Weekday evenings",
+    "replyBy": "Phone",
+    "channel": "website",
+    "status": "new",
+    "safety": true,
+    "demo": true
+  },
+  {
     "id": "ENQ-1001",
     "createdAt": "2026-12-04T10:15:00+05:30",
     "name": "Kavitha R.",

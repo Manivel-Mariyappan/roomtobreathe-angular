@@ -1648,6 +1648,20 @@ a {
   height: 20px;
 }
 
+/* shown on the assessment when someone mentions thoughts of self-harm */
+.safety-note {
+  padding: 1rem 1.2rem;
+  border-left: 4px solid var(--rtb-clay-600);
+  border-radius: 0.85rem;
+  background: var(--rtb-clay-100);
+  color: var(--rtb-ink);
+  animation: rtb-fade-up 0.45s var(--rtb-ease);
+}
+.safety-note a {
+  color: var(--rtb-clay-700);
+  font-weight: 700;
+}
+
 /* ---------- Entrance and page change ---------- */
 /* hero text rises in one line after another when a page opens */
 .hero .col-lg-6:first-child > *,

@@ -196,6 +196,54 @@
                   </div>
                 </fieldset>
                 <fieldset>
+                  <legend class="form-label">
+                    In the last two weeks, have there been thoughts of self-harm, or of not wanting
+                    to be alive? *
+                  </legend>
+                  <p class="small text-muted-rtb mb-2">
+                    We ask everyone this. It helps us look after you safely, and your answer stays
+                    confidential.
+                  </p>
+                  <div class="choices">
+                    @for (o of riskOptions; track o) {
+                      <label class="choice">
+                        <input
+                          type="radio"
+                          formControlName="selfHarm"
+                          [value]="o"
+                          name="selfHarm"
+                          (change)="selfHarm.set(o)"
+                        />
+                        <span>{{ o }}</span>
+                      </label>
+                    }
+                  </div>
+                  @if (invalid('selfHarm')) {
+                    <p class="invalid-msg">
+                      Please choose an answer. "I'd rather not say" is fine too.
+                    </p>
+                  }
+                </fieldset>
+                <div aria-live="polite">
+                  @if (atRisk()) {
+                    <div class="safety-note">
+                      <p class="fw-semibold mb-1">
+                        Thank you for telling us. You don't have to carry this alone.
+                      </p>
+                      <p class="mb-1">
+                        If you feel you might act on these thoughts, or you're not safe right now,
+                        please don't wait for a reply: call Tele-MANAS on
+                        <a href="tel:14416">14416</a> (free, 24×7) or <a href="tel:112">112</a>, or
+                        go to the nearest hospital emergency department.
+                      </p>
+                      <p class="mb-0">
+                        You can still finish this form. Your answers will be marked so we reach out
+                        to you first.
+                      </p>
+                    </div>
+                  }
+                </div>
+                <fieldset>
                   <legend class="form-label">Have you had therapy before?</legend>
                   <div class="choices">
                     @for (o of priorOptions; track o) {

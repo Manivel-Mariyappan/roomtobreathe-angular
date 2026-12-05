@@ -157,6 +157,8 @@ export interface Enquiry {
   comments?: AdminNote[];
   followUp?: string; // YYYY-MM-DD, empty when nothing is planned
   bookingId?: string; // the session booked from this enquiry
+  // the person said on the assessment they've had thoughts of self-harm; reach out first
+  safety?: boolean;
   demo?: boolean;
 }
 export interface BlockedDate {

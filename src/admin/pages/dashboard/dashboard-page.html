@@ -112,6 +112,7 @@
 
 @if (attention(); as a) {
   @if (
+    a.safety.length ||
     a.today.length ||
     a.noLink.length ||
     a.expired.length ||
@@ -126,6 +127,13 @@
       <div class="card-body">
         <h2 class="h6 mb-3">Needs attention</h2>
         <ul class="list-unstyled mb-0 vstack gap-2 small">
+          @for (e of a.safety; track e.id) {
+            <li>
+              <span class="badge text-bg-danger">Safety</span>
+              <a routerLink="/admin/enquiries" [queryParams]="{ id: e.id }">{{ e.name }}</a>
+              mentioned thoughts of self-harm on the assessment. Please reach out today.
+            </li>
+          }
           @for (b of a.today; track b.id) {
             <li>
               <span class="badge text-bg-success">Today</span>
