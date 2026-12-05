@@ -1,6 +1,12 @@
 <div class="offcanvas-header border-bottom bg-white">
   <h2 class="offcanvas-title h5 mb-0" id="booking-form-title">
-    {{ booking ? 'Booking ' + booking.id : 'Add booking' }}
+    {{
+      booking
+        ? 'Booking ' + booking.id
+        : prefill?.name
+          ? 'Book for ' + prefill!.name
+          : 'Add booking'
+    }}
     @if (booking?.demo) {
       <span class="badge text-bg-light border ms-1">Demo</span>
     }
@@ -245,6 +251,12 @@
           </div>
         </div>
       </admin-card>
+
+      <admin-client-history
+        [email]="value().email ?? ''"
+        [phone]="value().mobile ?? ''"
+        [excludeId]="booking?.id ?? ''"
+      />
     </div>
 
     <div class="col-lg-5">
@@ -360,6 +372,67 @@
           </div>
         </admin-card>
       }
+
+      <admin-card
+        heading="Next visit"
+        subtitle="Shown in the client history when they come back"
+        icon="↻"
+      >
+        <div class="vstack gap-3">
+          <div>
+            <label class="form-label" for="b-next-date">Suggested next visit</label>
+            <div class="input-group">
+              <input
+                id="b-next-date"
+                class="form-control"
+                formControlName="nextVisitDate"
+                ngbDatepicker
+                #dpn="ngbDatepicker"
+                [minDate]="minDate"
+                placeholder="dd-mm-yyyy"
+                readonly
+                (click)="dpn.toggle()"
+              />
+              <button
+                class="btn btn-outline-secondary btn-calendar"
+                type="button"
+                (click)="dpn.toggle()"
+                aria-label="Open calendar"
+              ></button>
+              @if (value().nextVisitDate) {
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  (click)="form.controls.nextVisitDate.setValue(null)"
+                  aria-label="Clear date"
+                >
+                  ✕
+                </button>
+              }
+            </div>
+            <div class="form-text">It appears under follow-ups on the dashboard when due.</div>
+          </div>
+          <div>
+            <label class="form-label" for="b-next-notes">Notes for next visit</label>
+            <textarea
+              id="b-next-notes"
+              class="form-control"
+              rows="3"
+              formControlName="nextVisitNotes"
+              placeholder="What to pick up next time, e.g. review the sleep diary"
+              [class.is-invalid]="invalid('nextVisitNotes')"
+            ></textarea>
+            <div class="invalid-feedback">Up to 1000 characters.</div>
+          </div>
+        </div>
+        @if (booking) {
+          <div card-footer>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="bookNextVisit()">
+              Book next visit
+            </button>
+          </div>
+        }
+      </admin-card>
 
       <admin-card heading="Private notes" subtitle="Only visible in the admin" icon="✎">
         <textarea

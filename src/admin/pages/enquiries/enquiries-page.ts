@@ -1,13 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Router } from '@angular/router';
 import { NgbOffcanvas } from '@ng-bootstrap/ng-bootstrap';
 import { AgGridAngular } from 'ag-grid-angular';
 import { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { DataStore } from '../../../app/core/data-store';
+import { todayIST } from '../../../app/core/availability';
 import { Enquiry, EnquiryStatus } from '../../../app/data/models';
 import { ENQUIRY_STATUS } from '../../core/labels';
 import {
   adminGridTheme,
   badge,
+  formatDate,
   formatDateTime,
   nameWithInitial,
   pinRightOnWideScreens,
@@ -81,6 +93,19 @@ import { EnquiryView } from './enquiry-view';
 export class EnquiriesPage {
   private readonly store = inject(DataStore);
   private readonly offcanvas = inject(NgbOffcanvas);
+  private readonly router = inject(Router);
+  // ?id= from the dashboard
+  readonly id = input<string>();
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => {
+        const e = id ? this.store.enquiries().find((x) => x.id === id) : undefined;
+        if (e) this.open(e);
+      });
+    });
+  }
 
   readonly theme = adminGridTheme;
   readonly statuses = Object.keys(ENQUIRY_STATUS) as EnquiryStatus[];
@@ -121,6 +146,26 @@ export class EnquiriesPage {
     { headerName: 'Email', field: 'email', width: 210 },
     { headerName: 'Phone', field: 'phone', width: 130 },
     { headerName: 'Reply by', field: 'replyBy', width: 105 },
+    {
+      headerName: 'Follow up',
+      field: 'followUp',
+      width: 130,
+      valueFormatter: (p) => (p.value ? formatDate(p.value as string) : ''),
+      cellClass: (p) =>
+        p.value && (p.value as string) <= todayIST() ? 'text-danger fw-semibold' : '',
+    },
+    {
+      headerName: 'Comments',
+      valueGetter: (p) => p.data?.comments?.length ?? 0,
+      width: 115,
+      type: 'rightAligned',
+    },
+    {
+      headerName: 'Booked',
+      field: 'bookingId',
+      width: 120,
+      valueFormatter: (p) => (p.value as string) || '',
+    },
     { headerName: 'Status', field: 'status', width: 115, cellRenderer: badge(ENQUIRY_STATUS) },
     {
       headerName: 'Actions',
@@ -138,9 +183,14 @@ export class EnquiriesPage {
   open(enquiry: Enquiry): void {
     const ref = this.offcanvas.open(EnquiryView, {
       position: 'end',
-      panelClass: 'rtb-offcanvas-lg',
+      panelClass: 'rtb-offcanvas-xl',
       ariaLabelledBy: 'enquiry-title',
     });
     (ref.componentInstance as EnquiryView).enquiry = enquiry;
+    // drop ?id= so the panel doesn't reopen on the next visit to the page
+    if (this.id())
+      void ref.result
+        .finally(() => this.router.navigate([], { queryParams: { id: null }, replaceUrl: true }))
+        .catch(() => undefined);
   }
 }

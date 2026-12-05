@@ -86,6 +86,12 @@ export interface Faq {
 export type PolicyItem = TitledText;
 
 /* ---------- Data store (JSON now, API later) ---------- */
+// a dated comment left by someone in the admin
+export interface AdminNote {
+  at: string; // ISO timestamp
+  by: string;
+  text: string;
+}
 export type BookingStatus = 'pending_payment' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
 export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
 export interface BookingRecord {
@@ -113,6 +119,9 @@ export interface BookingRecord {
   };
   meetingLink: string;
   adminNotes: string;
+  // what to pick up next time, and when the client should come back
+  nextVisit?: { date: string; notes: string };
+  enquiryId?: string; // booked from this enquiry
   source: 'website' | 'admin';
   demo?: boolean;
 }
@@ -127,6 +136,9 @@ export interface Enquiry {
   message: string;
   replyBy: string;
   status: EnquiryStatus;
+  comments?: AdminNote[];
+  followUp?: string; // YYYY-MM-DD, empty when nothing is planned
+  bookingId?: string; // the session booked from this enquiry
   demo?: boolean;
 }
 export interface BlockedDate {

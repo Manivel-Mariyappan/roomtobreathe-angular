@@ -8,7 +8,12 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { NgbActiveOffcanvas, NgbDateStruct, NgbInputDatepicker } from '@ng-bootstrap/ng-bootstrap';
+import {
+  NgbActiveOffcanvas,
+  NgbDateStruct,
+  NgbInputDatepicker,
+  NgbOffcanvas,
+} from '@ng-bootstrap/ng-bootstrap';
 import { NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-select';
 import { DataStore } from '../../../app/core/data-store';
 import { DAY_KEYS, fmtDate, fmtTime, occupies, todayIST } from '../../../app/core/availability';
@@ -28,6 +33,7 @@ import { Lookups } from '../../core/lookups';
 import { fromStruct, toStruct } from '../../core/ngb-dates';
 import { NumbersOnlyDirective } from '../../core/numbers-only.directive';
 import { AdminCard } from '../../shared/admin-card';
+import { ClientHistory } from '../../shared/client-history';
 import { formatDateTime } from '../../shared/grid';
 
 type Method = BookingRecord['payment']['method'];
@@ -48,6 +54,7 @@ const ALL_TIMES = Array.from(
     NgbInputDatepicker,
     NumbersOnlyDirective,
     AdminCard,
+    ClientHistory,
   ],
   templateUrl: './booking-form.html',
   host: { class: 'd-flex flex-column h-100' },
@@ -58,11 +65,14 @@ export class BookingForm implements OnInit {
   private readonly alerts = inject(AdminAlerts);
   private readonly names = inject(Lookups);
   readonly offcanvas = inject(NgbActiveOffcanvas);
+  private readonly panels = inject(NgbOffcanvas);
   readonly formatInr = formatInr;
   readonly formatDateTime = formatDateTime;
 
   // null when adding
   booking: BookingRecord | null = null;
+  // starting values for a new booking (from an enquiry, or "book next visit")
+  prefill: Partial<BookingRecord> | null = null;
 
   readonly submitted = signal(false);
   // active services, plus the booking's own one if it has since been switched off
@@ -103,9 +113,11 @@ export class BookingForm implements OnInit {
     paymentReference: this.fb.nonNullable.control(''),
     amount: this.fb.nonNullable.control<string | number>(''),
     adminNotes: this.fb.nonNullable.control(''),
+    nextVisitDate: this.fb.control<NgbDateStruct | null>(null),
+    nextVisitNotes: this.fb.nonNullable.control('', Validators.maxLength(1000)),
   });
 
-  private readonly value = toSignal(this.form.valueChanges, {
+  readonly value = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
 
@@ -210,9 +222,25 @@ export class BookingForm implements OnInit {
         paymentReference: b.payment.reference,
         amount: b.amount,
         adminNotes: b.adminNotes,
+        nextVisitDate: toStruct(b.nextVisit?.date ?? ''),
+        nextVisitNotes: b.nextVisit?.notes ?? '',
       });
     } else {
-      this.form.patchValue({ date: toStruct(todayIST()) });
+      const f = this.prefill;
+      this.form.patchValue({
+        date: toStruct(f?.date || todayIST()),
+        ...(f && {
+          service: f.service ?? null,
+          mode: f.mode ?? 'online',
+          therapistId: f.therapistId ?? null,
+          name: f.name ?? '',
+          email: f.email ?? '',
+          mobile: tenDigits(f.phone ?? ''),
+          sessionFor: f.sessionFor || 'Myself',
+          firstSession: f.firstSession ?? true,
+          amount: f.amount ?? '',
+        }),
+      });
     }
     // a new service sets the default fee and may rule out the format or therapist;
     // the time must be picked again for a new date or therapist
@@ -309,6 +337,11 @@ export class BookingForm implements OnInit {
       notes: v.notes.trim(),
       status: v.status,
       meetingLink: v.mode === 'online' ? v.meetingLink.trim() : '',
+      nextVisit:
+        v.nextVisitDate || v.nextVisitNotes.trim()
+          ? { date: fromStruct(v.nextVisitDate), notes: v.nextVisitNotes.trim() }
+          : undefined,
+      enquiryId: this.booking?.enquiryId ?? this.prefill?.enquiryId,
       adminNotes: v.adminNotes.trim(),
       payment: {
         status: v.paymentStatus,
@@ -321,6 +354,13 @@ export class BookingForm implements OnInit {
       const rec = this.booking
         ? await this.store.updateBooking(this.booking.id, fields)
         : await this.store.createBooking({ ...fields, source: 'admin' });
+      // an enquiry that turned into a session is answered
+      if (!this.booking && fields.enquiryId)
+        await this.store.updateEnquiry(fields.enquiryId, {
+          bookingId: rec.id,
+          status: 'replied',
+          followUp: '',
+        });
       this.offcanvas.close(rec);
       void this.alerts.success(
         this.booking ? 'Booking updated' : 'Booking added',
@@ -334,6 +374,40 @@ export class BookingForm implements OnInit {
           : 'Please try again.',
       );
     }
+  }
+
+  // a new booking for the same client, on the suggested date if one was set
+  async bookNextVisit(): Promise<void> {
+    const b = this.booking;
+    if (!b) return;
+    if (
+      this.form.dirty &&
+      !(await this.alerts.confirm(
+        'Discard unsaved changes?',
+        'Save this booking first if you want to keep your changes.',
+        'Discard',
+        'warning',
+      ))
+    )
+      return;
+    this.offcanvas.dismiss();
+    const ref = this.panels.open(BookingForm, {
+      position: 'end',
+      panelClass: 'rtb-offcanvas-xl',
+      backdrop: 'static',
+      ariaLabelledBy: 'booking-form-title',
+    });
+    (ref.componentInstance as BookingForm).prefill = {
+      service: b.service,
+      mode: b.mode,
+      therapistId: b.therapistId,
+      name: b.name,
+      email: b.email,
+      phone: b.phone,
+      sessionFor: b.sessionFor,
+      firstSession: false,
+      date: b.nextVisit?.date && b.nextVisit.date >= todayIST() ? b.nextVisit.date : '',
+    };
   }
 
   async remove(): Promise<void> {

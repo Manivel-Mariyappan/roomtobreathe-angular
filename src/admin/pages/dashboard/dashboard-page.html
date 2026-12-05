@@ -106,7 +106,14 @@
 </div>
 
 @if (attention(); as a) {
-  @if (a.today.length || a.noLink.length || a.expired.length || a.oldEnquiries.length) {
+  @if (
+    a.today.length ||
+    a.noLink.length ||
+    a.expired.length ||
+    a.oldEnquiries.length ||
+    a.followUps.length ||
+    a.nextVisits.length
+  ) {
     <div class="card border-0 shadow-sm mb-3">
       <div class="card-body">
         <h2 class="h6 mb-3">Needs attention</h2>
@@ -134,6 +141,26 @@
               <span class="badge text-bg-danger">Hold expired</span>
               <a routerLink="/admin/bookings" [queryParams]="{ id: b.id }">{{ b.name }}</a>
               did not finish paying for {{ when(b) }}. Follow up or cancel to free the slot.
+            </li>
+          }
+          @for (e of a.followUps; track e.id) {
+            <li>
+              <span class="badge text-bg-info">Follow up</span>
+              <a routerLink="/admin/enquiries" [queryParams]="{ id: e.id }">{{ e.name }}</a>
+              · {{ e.subject }}
+              @if (e.followUp! < today) {
+                <span class="text-danger">(due {{ fmtDate(e.followUp!) }})</span>
+              }
+            </li>
+          }
+          @for (b of a.nextVisits; track b.id) {
+            <li>
+              <span class="badge text-bg-secondary">Next visit</span>
+              <a routerLink="/admin/bookings" [queryParams]="{ id: b.id }">{{ b.name }}</a>
+              was due back around {{ fmtDate(b.nextVisit!.date) }} and has nothing booked.
+              @if (b.nextVisit!.notes) {
+                <span class="text-body-secondary">“{{ b.nextVisit!.notes }}”</span>
+              }
             </li>
           }
           @if (a.oldEnquiries.length) {

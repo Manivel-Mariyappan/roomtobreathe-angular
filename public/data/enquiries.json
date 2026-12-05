@@ -21,7 +21,9 @@
     "message": "My 15-year-old son is struggling with exam anxiety. Do you work with teenagers, and would the first session include us as parents?",
     "replyBy": "Email",
     "status": "new",
-    "demo": true
+    "demo": true,
+    "comments": [],
+    "followUp": "2026-12-07"
   },
   {
     "id": "ENQ-1003",
@@ -33,7 +35,15 @@
     "message": "I would prefer Saturday mornings. Is there usually availability?",
     "replyBy": "Email",
     "status": "replied",
-    "demo": true
+    "demo": true,
+    "comments": [
+      {
+        "at": "2026-12-01T16:40:00+05:30",
+        "by": "Front desk (demo)",
+        "text": "Called back. Interested in couple sessions, will talk to her husband and confirm."
+      }
+    ],
+    "followUp": "2026-12-05"
   },
   {
     "id": "ENQ-1004",
@@ -58,5 +68,25 @@
     "replyBy": "Email",
     "status": "replied",
     "demo": true
+  },
+  {
+    "id": "ENQ-1006",
+    "createdAt": "2026-11-28T09:30:00+05:30",
+    "name": "Diya R.",
+    "email": "diya.demo@example.com",
+    "phone": "+91 90000 01023",
+    "subject": "Questions about therapy",
+    "message": "Can we move to fortnightly sessions after December?",
+    "replyBy": "Email",
+    "status": "replied",
+    "demo": true,
+    "comments": [
+      {
+        "at": "2026-11-28T12:00:00+05:30",
+        "by": "admin",
+        "text": "Replied: fortnightly is fine from January. Discuss at the next session."
+      }
+    ],
+    "followUp": ""
   }
 ]

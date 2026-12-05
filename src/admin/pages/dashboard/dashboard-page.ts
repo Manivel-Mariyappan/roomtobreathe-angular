@@ -13,6 +13,7 @@ import {
 import { BookingRecord } from '../../../app/data/models';
 import { BOOKING_STATUS, formatInr } from '../../core/labels';
 import { Lookups } from '../../core/lookups';
+import { sameClient } from '../../core/clients';
 import { AdminCard } from '../../shared/admin-card';
 import { BarChart, BarDatum } from '../../shared/bar-chart';
 
@@ -29,6 +30,7 @@ export class DashboardPage {
   private readonly store = inject(DataStore);
   readonly formatInr = formatInr;
   readonly names = inject(Lookups);
+  readonly fmtDate = fmtDate;
   readonly statusOf = BOOKING_STATUS;
   readonly today = todayIST();
 
@@ -110,7 +112,23 @@ export class DashboardPage {
       ),
       oldEnquiries: this.store
         .enquiries()
-        .filter((e) => e.status === 'new' && Date.now() - Date.parse(e.createdAt) > 86400000),
+        .filter(
+          (e) =>
+            e.status === 'new' && !e.followUp && Date.now() - Date.parse(e.createdAt) > 86400000,
+        ),
+      followUps: this.store
+        .enquiries()
+        .filter((e) => e.status !== 'archived' && !!e.followUp && e.followUp <= t),
+      // a next visit was suggested, it's (nearly) time, and nothing is booked yet
+      nextVisits: all.filter(
+        (b) =>
+          b.status === 'completed' &&
+          !!b.nextVisit?.date &&
+          b.nextVisit.date <= addDays(t, 3) &&
+          !all.some(
+            (x) => x.id !== b.id && x.date > b.date && x.status !== 'cancelled' && sameClient(x, b),
+          ),
+      ),
     };
   });
 

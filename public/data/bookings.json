@@ -473,7 +473,11 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "nextVisit": {
+      "date": "2026-12-05",
+      "notes": "Review the sleep diary. She asked to try fortnightly sessions from January."
+    }
   },
   {
     "id": "RTB-LJBK7",
@@ -529,7 +533,11 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "nextVisit": {
+      "date": "2026-12-19",
+      "notes": "Check progress with exam anxiety plan."
+    }
   },
   {
     "id": "RTB-NEP6L",
@@ -557,7 +565,11 @@
     "meetingLink": "",
     "adminNotes": "",
     "source": "website",
-    "demo": true
+    "demo": true,
+    "nextVisit": {
+      "date": "2026-12-16",
+      "notes": "Follow up on the work boundaries exercise."
+    }
   },
   {
     "id": "RTB-9LQL5",
