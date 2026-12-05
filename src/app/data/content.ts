@@ -108,6 +108,7 @@ export const IN_PERSON: InPersonInfo = {
   address: '',
   mapUrl: '',
   note: 'The full address is shared with your booking confirmation.',
+  rooms: 1,
 };
 
 export const SERVICES: Service[] = [
@@ -777,5 +778,44 @@ export const BOOKING_POLICY: PolicyItem[] = [
   {
     title: 'Confidentiality & privacy',
     text: 'Clients are encouraged to participate in sessions from a private and comfortable space to maintain confidentiality. Audio or video recording of sessions by either party is not permitted without prior mutual consent.',
+  },
+];
+
+// Shown on /consent and agreed to when booking. Bump the version when the wording changes,
+// so each booking records which text the client agreed to.
+// TODO: have this reviewed by the lead therapist and a legal adviser (REQUIREMENTS.md §9)
+export const CONSENT_VERSION = '2026-12';
+export const CONSENT: PolicyItem[] = [
+  {
+    title: 'What therapy involves',
+    text: 'Therapy is a collaborative process. Your therapist will listen, ask questions and suggest ways of working, but you decide what to share and set the pace. Therapy can bring up difficult feelings before it helps, and no particular outcome can be guaranteed.',
+  },
+  {
+    title: 'Confidentiality and its limits',
+    text: 'What you share stays between you and your therapist. It is not shared without your written consent, except where there is a serious risk of harm to you or someone else, where a child or vulnerable adult may be at risk, or where the law requires it. Where possible, your therapist will talk with you first.',
+  },
+  {
+    title: 'Online sessions',
+    text: 'Video sessions use a secure link. Please join from a private place where you will not be overheard, on a stable connection. If the call drops, your therapist will try to reconnect or call you on the number you gave. Sessions are never recorded by either side without both agreeing first.',
+  },
+  {
+    title: 'In-person sessions',
+    text: 'In-person sessions are held at our Chennai practice. Please arrive a few minutes early. The same confidentiality applies.',
+  },
+  {
+    title: 'Children and teenagers',
+    text: "For clients under 18, a parent or legal guardian gives consent and is told about anything that affects the young person's safety. Day-to-day content of sessions stays between the young person and the therapist, so they can speak freely.",
+  },
+  {
+    title: 'Emergency contact',
+    text: 'We ask for someone we may contact only if we are seriously worried about your immediate safety. We will not contact them for any other reason.',
+  },
+  {
+    title: 'Not an emergency service',
+    text: 'Room to Breathe cannot respond to emergencies between sessions. If you are in crisis, call Tele-MANAS on 14416 (free, 24x7) or 112, or go to your nearest hospital.',
+  },
+  {
+    title: 'Your records and your rights',
+    text: 'We keep only what we need to arrange and provide your sessions, store it securely and use it for nothing else. You can ask to see, correct or delete your personal data, or withdraw this consent, at any time by writing to us.',
   },
 ];

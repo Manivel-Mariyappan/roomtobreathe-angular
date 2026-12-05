@@ -92,6 +92,15 @@ export interface AdminNote {
   by: string;
   text: string;
 }
+// consent and the details we need before a first session
+export interface Intake {
+  emergencyName: string;
+  emergencyPhone: string;
+  guardianConsent: boolean; // a parent or guardian agreed for a client under 18
+  consentAt: string; // when consent was given ('' = not yet)
+  consentVersion: string;
+  consentBy: string; // 'client' when given while booking, or the admin who recorded it
+}
 export type BookingStatus = 'pending_payment' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
 export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
 export interface BookingRecord {
@@ -122,6 +131,7 @@ export interface BookingRecord {
   // what to pick up next time, and when the client should come back
   nextVisit?: { date: string; notes: string };
   enquiryId?: string; // booked from this enquiry
+  intake?: Intake;
   source: 'website' | 'admin';
   demo?: boolean;
 }
@@ -150,6 +160,7 @@ export interface StoreSettings {
     daysAhead: number;
     minNoticeHours: number;
     holdMinutes: number;
+    bufferMinutes: number; // free time a therapist needs between sessions
   };
   blocked: BlockedDate[]; // practice closures, for every therapist
   inPerson: InPersonInfo;
@@ -166,6 +177,7 @@ export interface InPersonInfo {
   address: string; // full address, shared once a session is booked
   mapUrl: string;
   note: string;
+  rooms: number; // in-person sessions that can run at the same time
 }
 export type AdminRole = 'Owner' | 'Therapist' | 'Front desk';
 export interface AdminUser {
@@ -175,6 +187,7 @@ export interface AdminUser {
   email: string;
   mobile: string;
   role: AdminRole;
+  therapistId?: string; // for Therapist logins: whose sessions they see
   active: boolean;
   lastLogin: string | null;
   createdAt: string;

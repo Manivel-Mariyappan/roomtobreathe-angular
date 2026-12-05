@@ -14,7 +14,7 @@
     </span>
   </div>
   <nav class="nav flex-column" aria-label="Admin">
-    @for (section of nav; track section.group) {
+    @for (section of nav(); track section.group) {
       <p class="group">{{ section.group }}</p>
       @for (item of section.items; track item.path) {
         <a class="nav-link" [routerLink]="item.path" routerLinkActive="active" (click)="close?.()">

@@ -48,6 +48,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/policies').then((m) => m.BookingPolicyPage),
       },
       {
+        path: 'consent',
+        loadComponent: () => import('./pages/policies').then((m) => m.ConsentPage),
+      },
+      {
         path: 'privacy-policy',
         loadComponent: () => import('./pages/policies').then((m) => m.PrivacyPage),
       },

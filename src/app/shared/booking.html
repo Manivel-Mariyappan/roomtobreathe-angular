@@ -328,6 +328,74 @@
                   formControlName="notes"
                 ></textarea>
               </div>
+              @if (firstTime()) {
+                <fieldset class="intake">
+                  <legend class="form-label mb-1">Emergency contact *</legend>
+                  <p class="small text-muted-rtb mb-2">
+                    Someone we would contact only if we were seriously worried about your safety.
+                    Never for anything else.
+                  </p>
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label class="form-label" for="b-ec-name">Name and relationship</label>
+                      <input
+                        class="form-control"
+                        id="b-ec-name"
+                        formControlName="emergencyName"
+                        name="emergencyName"
+                        placeholder="e.g. Priya, sister"
+                        [class.is-invalid]="invalid('emergencyName')"
+                      />
+                      <div class="invalid-feedback">Please add an emergency contact.</div>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label" for="b-ec-phone">Their phone</label>
+                      <input
+                        class="form-control"
+                        id="b-ec-phone"
+                        type="tel"
+                        formControlName="emergencyPhone"
+                        name="emergencyPhone"
+                        [class.is-invalid]="invalid('emergencyPhone')"
+                      />
+                      <div class="invalid-feedback">Please enter a phone number.</div>
+                    </div>
+                  </div>
+                </fieldset>
+              }
+              @if (forChild()) {
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="b-guardian"
+                    formControlName="guardian"
+                    name="guardian"
+                    [class.is-invalid]="invalid('guardian')"
+                  />
+                  <label class="form-check-label small" for="b-guardian">
+                    I am the parent or legal guardian of the young person and I give consent for
+                    their therapy.
+                  </label>
+                  <div class="invalid-feedback">A parent or guardian needs to confirm this.</div>
+                </div>
+              }
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  id="b-consent"
+                  formControlName="consent"
+                  name="consent"
+                  [class.is-invalid]="invalid('consent')"
+                />
+                <label class="form-check-label small" for="b-consent">
+                  I have read the
+                  <a routerLink="/consent" target="_blank">consent to therapy</a>
+                  , including how confidentiality works and its limits, and I agree to it.
+                </label>
+                <div class="invalid-feedback">Please read and agree to continue.</div>
+              </div>
               <div class="form-check">
                 <input
                   class="form-check-input"

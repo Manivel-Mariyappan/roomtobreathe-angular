@@ -140,130 +140,159 @@
       </admin-card>
     </div>
     <div class="col-xl-4">
-      <admin-card heading="Booking rules" icon="⚙" [required]="true">
-        <div class="vstack gap-3">
-          <div>
-            <label class="form-label" for="r-ahead">Show dates up to</label>
-            <div class="input-group has-validation">
-              <input
-                id="r-ahead"
-                class="form-control"
-                formControlName="daysAhead"
-                appNumbersOnly
-                [decimals]="0"
-                placeholder="21"
-                [class.is-invalid]="invalid('daysAhead')"
-              />
-              <span class="input-group-text">days ahead</span>
-              <div class="invalid-feedback">Enter 1 to 120 days.</div>
-            </div>
-          </div>
-          <div>
-            <label class="form-label" for="r-notice">Minimum notice</label>
-            <div class="input-group has-validation">
-              <input
-                id="r-notice"
-                class="form-control"
-                formControlName="minNoticeHours"
-                appNumbersOnly
-                [decimals]="0"
-                placeholder="24"
-                [class.is-invalid]="invalid('minNoticeHours')"
-              />
-              <span class="input-group-text">hours</span>
-              <div class="invalid-feedback">Enter 0 to 336 hours.</div>
-            </div>
-            <div class="form-text">Clients can't book closer than this to the session.</div>
-          </div>
-          <div>
-            <label class="form-label" for="r-hold">Hold an unpaid slot for</label>
-            <div class="input-group has-validation">
-              <input
-                id="r-hold"
-                class="form-control"
-                formControlName="holdMinutes"
-                appNumbersOnly
-                [decimals]="0"
-                placeholder="15"
-                [class.is-invalid]="invalid('holdMinutes')"
-              />
-              <span class="input-group-text">minutes</span>
-              <div class="invalid-feedback">Enter 5 to 1440 minutes.</div>
-            </div>
-            <div class="form-text">While the client is paying on Razorpay.</div>
-          </div>
-        </div>
-        <div card-footer>
-          Clients can choose from
-          <strong>{{ openSlots() }}</strong>
-          open slots with {{ therapist()?.name }}.
-        </div>
-      </admin-card>
-
-      <admin-card
-        heading="Practice closures"
-        subtitle="Holidays: no one can be booked on these days"
-        icon="✈"
-      >
-        <button
-          card-actions
-          type="button"
-          class="btn btn-sm btn-outline-primary text-nowrap"
-          (click)="addBlock()"
-        >
-          + Closure
-        </button>
-        <div formArrayName="blocked" class="vstack gap-2">
-          @for (row of form.controls.blocked.controls; track row; let i = $index) {
-            <div [formGroupName]="i" class="border rounded-3 p-2 bg-white">
-              <div class="row g-2">
-                <div class="col-12">
-                  <div class="input-group input-group-sm">
-                    <input
-                      class="form-control"
-                      formControlName="date"
-                      ngbDatepicker
-                      #dp="ngbDatepicker"
-                      [minDate]="minDate"
-                      placeholder="dd-mm-yyyy"
-                      readonly
-                      (click)="dp.toggle()"
-                      aria-label="Date"
-                      [class.is-invalid]="submitted() && row.controls.date.invalid"
-                    />
-                    <button
-                      class="btn btn-outline-secondary btn-calendar"
-                      type="button"
-                      (click)="dp.toggle()"
-                      aria-label="Open calendar"
-                    ></button>
-                  </div>
-                </div>
-                <div class="col">
-                  <input
-                    class="form-control form-control-sm"
-                    formControlName="reason"
-                    placeholder="Reason, e.g. Pongal"
-                    aria-label="Reason"
-                  />
-                </div>
-                <div class="col-auto">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-danger"
-                    (click)="removeBlock(i)"
-                    aria-label="Remove day off"
-                  >
-                    ✕
-                  </button>
-                </div>
+      @if (access.managesSchedule()) {
+        <admin-card heading="Booking rules" icon="⚙" [required]="true">
+          <div class="vstack gap-3">
+            <div>
+              <label class="form-label" for="r-ahead">Show dates up to</label>
+              <div class="input-group has-validation">
+                <input
+                  id="r-ahead"
+                  class="form-control"
+                  formControlName="daysAhead"
+                  appNumbersOnly
+                  [decimals]="0"
+                  placeholder="21"
+                  [class.is-invalid]="invalid('daysAhead')"
+                />
+                <span class="input-group-text">days ahead</span>
+                <div class="invalid-feedback">Enter 1 to 120 days.</div>
               </div>
             </div>
-          } @empty {
-            <p class="text-body-secondary small mb-0">No upcoming closures.</p>
-          }
+            <div>
+              <label class="form-label" for="r-notice">Minimum notice</label>
+              <div class="input-group has-validation">
+                <input
+                  id="r-notice"
+                  class="form-control"
+                  formControlName="minNoticeHours"
+                  appNumbersOnly
+                  [decimals]="0"
+                  placeholder="24"
+                  [class.is-invalid]="invalid('minNoticeHours')"
+                />
+                <span class="input-group-text">hours</span>
+                <div class="invalid-feedback">Enter 0 to 336 hours.</div>
+              </div>
+              <div class="form-text">Clients can't book closer than this to the session.</div>
+            </div>
+            <div>
+              <label class="form-label" for="r-gap">Gap between sessions</label>
+              <div class="input-group has-validation">
+                <input
+                  id="r-gap"
+                  class="form-control"
+                  formControlName="bufferMinutes"
+                  appNumbersOnly
+                  [decimals]="0"
+                  placeholder="15"
+                  [class.is-invalid]="invalid('bufferMinutes')"
+                />
+                <span class="input-group-text">minutes</span>
+                <div class="invalid-feedback">Enter 0 to 120 minutes.</div>
+              </div>
+              <div class="form-text">
+                Rest and notes time. A time is hidden if the session plus this gap would run into
+                another session with the same therapist.
+              </div>
+            </div>
+            <div>
+              <label class="form-label" for="r-hold">Hold an unpaid slot for</label>
+              <div class="input-group has-validation">
+                <input
+                  id="r-hold"
+                  class="form-control"
+                  formControlName="holdMinutes"
+                  appNumbersOnly
+                  [decimals]="0"
+                  placeholder="15"
+                  [class.is-invalid]="invalid('holdMinutes')"
+                />
+                <span class="input-group-text">minutes</span>
+                <div class="invalid-feedback">Enter 5 to 1440 minutes.</div>
+              </div>
+              <div class="form-text">While the client is paying on Razorpay.</div>
+            </div>
+          </div>
+          <div card-footer>
+            Clients can choose from
+            <strong>{{ openSlots() }}</strong>
+            open slots with {{ therapist()?.name }}.
+          </div>
+        </admin-card>
+
+        <admin-card
+          heading="Practice closures"
+          subtitle="Holidays: no one can be booked on these days"
+          icon="✈"
+        >
+          <button
+            card-actions
+            type="button"
+            class="btn btn-sm btn-outline-primary text-nowrap"
+            (click)="addBlock()"
+          >
+            + Closure
+          </button>
+          <div formArrayName="blocked" class="vstack gap-2">
+            @for (row of form.controls.blocked.controls; track row; let i = $index) {
+              <div [formGroupName]="i" class="border rounded-3 p-2 bg-white">
+                <div class="row g-2">
+                  <div class="col-12">
+                    <div class="input-group input-group-sm">
+                      <input
+                        class="form-control"
+                        formControlName="date"
+                        ngbDatepicker
+                        #dp="ngbDatepicker"
+                        [minDate]="minDate"
+                        placeholder="dd-mm-yyyy"
+                        readonly
+                        (click)="dp.toggle()"
+                        aria-label="Date"
+                        [class.is-invalid]="submitted() && row.controls.date.invalid"
+                      />
+                      <button
+                        class="btn btn-outline-secondary btn-calendar"
+                        type="button"
+                        (click)="dp.toggle()"
+                        aria-label="Open calendar"
+                      ></button>
+                    </div>
+                  </div>
+                  <div class="col">
+                    <input
+                      class="form-control form-control-sm"
+                      formControlName="reason"
+                      placeholder="Reason, e.g. Pongal"
+                      aria-label="Reason"
+                    />
+                  </div>
+                  <div class="col-auto">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      (click)="removeBlock(i)"
+                      aria-label="Remove day off"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              </div>
+            } @empty {
+              <p class="text-body-secondary small mb-0">No upcoming closures.</p>
+            }
+          </div>
+        </admin-card>
+      } @else {
+        <div class="card border-0 shadow-sm">
+          <div class="card-body small text-body-secondary">
+            Booking rules and practice closures are managed by the owner and front desk. You can set
+            your own weekly hours and days off here.
+          </div>
         </div>
-      </admin-card>
+      }
     </div>
   </div>
 

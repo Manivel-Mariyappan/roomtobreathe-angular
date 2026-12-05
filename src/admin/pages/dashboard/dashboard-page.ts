@@ -13,6 +13,7 @@ import {
 import { BookingRecord } from '../../../app/data/models';
 import { BOOKING_STATUS, formatInr } from '../../core/labels';
 import { Lookups } from '../../core/lookups';
+import { Access } from '../../core/access';
 import { sameClient } from '../../core/clients';
 import { AdminCard } from '../../shared/admin-card';
 import { BarChart, BarDatum } from '../../shared/bar-chart';
@@ -30,6 +31,7 @@ export class DashboardPage {
   private readonly store = inject(DataStore);
   readonly formatInr = formatInr;
   readonly names = inject(Lookups);
+  readonly access = inject(Access);
   readonly fmtDate = fmtDate;
   readonly statusOf = BOOKING_STATUS;
   readonly today = todayIST();
@@ -48,7 +50,7 @@ export class DashboardPage {
     const from =
       p === 'month' ? t.slice(0, 8) + '01' : p === 'all' ? '0000' : addDays(t, -Number(p));
     const to = p === 'month' ? t.slice(0, 8) + '31' : t;
-    return this.store.bookings().filter((b) => b.date >= from && b.date <= to);
+    return this.access.bookings().filter((b) => b.date >= from && b.date <= to);
   });
 
   readonly money = computed(() => {
@@ -65,7 +67,7 @@ export class DashboardPage {
   });
 
   readonly kpis = computed(() => {
-    const all = this.store.bookings(),
+    const all = this.access.bookings(),
       t = this.today,
       end7 = addDays(t, 6);
     const s = this.store.settings();
@@ -80,7 +82,7 @@ export class DashboardPage {
       open7: s ? this.openSlots(7) : 0,
       pendingCount: pending.length,
       pendingAmount: pending.reduce((n, b) => n + b.amount, 0),
-      newEnquiries: this.store.enquiries().filter((e) => e.status === 'new').length,
+      newEnquiries: this.enquiries().filter((e) => e.status === 'new').length,
       completed: this.inPeriod().filter((b) => b.status === 'completed').length,
       noShows: this.inPeriod().filter((b) => b.status === 'no_show').length,
       firstSessions: this.inPeriod().filter((b) => b.firstSession && b.status !== 'cancelled')
@@ -88,8 +90,13 @@ export class DashboardPage {
     };
   });
 
+  // therapists don't handle enquiries
+  private readonly enquiries = computed(() =>
+    this.access.seesEnquiries() ? this.store.enquiries() : [],
+  );
+
   readonly attention = computed(() => {
-    const all = this.store.bookings(),
+    const all = this.access.bookings(),
       t = this.today,
       hold = this.store.settings()?.availability.holdMinutes ?? 15;
     const soon = addDays(t, 2);
@@ -110,15 +117,21 @@ export class DashboardPage {
           b.date >= t &&
           !occupies(b, hold),
       ),
-      oldEnquiries: this.store
-        .enquiries()
-        .filter(
-          (e) =>
-            e.status === 'new' && !e.followUp && Date.now() - Date.parse(e.createdAt) > 86400000,
-        ),
-      followUps: this.store
-        .enquiries()
-        .filter((e) => e.status !== 'archived' && !!e.followUp && e.followUp <= t),
+      oldEnquiries: this.enquiries().filter(
+        (e) => e.status === 'new' && !e.followUp && Date.now() - Date.parse(e.createdAt) > 86400000,
+      ),
+      // sessions this week where the client hasn't agreed to the consent yet
+      noConsent: all.filter(
+        (b) =>
+          b.date >= t &&
+          b.date <= addDays(t, 7) &&
+          (b.status === 'confirmed' || b.status === 'pending_payment') &&
+          !b.intake?.consentAt &&
+          !this.store.bookings().some((x) => !!x.intake?.consentAt && sameClient(x, b)),
+      ),
+      followUps: this.enquiries().filter(
+        (e) => e.status !== 'archived' && !!e.followUp && e.followUp <= t,
+      ),
       // a next visit was suggested, it's (nearly) time, and nothing is booked yet
       nextVisits: all.filter(
         (b) =>
@@ -133,7 +146,7 @@ export class DashboardPage {
   });
 
   readonly upcoming = computed(() =>
-    this.store
+    this.access
       .bookings()
       .filter(
         (b) => b.date >= this.today && (b.status === 'confirmed' || b.status === 'pending_payment'),
@@ -181,7 +194,7 @@ export class DashboardPage {
   );
 
   readonly byTherapist = computed<BarDatum[]>(() =>
-    this.store
+    this.access
       .therapists()
       .map((t) => {
         const rows = this.inPeriod().filter((b) => b.therapistId === t.id && ACTIVE.has(b.status));
@@ -193,7 +206,7 @@ export class DashboardPage {
           detail: `${rows.length - inPerson} online · ${inPerson} in person`,
         };
       })
-      .filter((d) => d.value || this.store.therapists().length <= 6)
+      .filter((d) => d.value || this.access.therapists().length <= 6)
       .sort((a, b) => b.value - a.value),
   );
 
@@ -206,8 +219,8 @@ export class DashboardPage {
       availability: { ...s.availability, daysAhead: days, minNoticeHours: 0 },
     };
     let n = 0;
-    for (const t of this.store.therapists().filter((x) => x.active))
-      therapistDays(window, t, this.store.bookings()).forEach((slots) => (n += slots.length));
+    for (const t of this.access.therapists().filter((x) => x.active))
+      therapistDays(window, t, this.access.bookings()).forEach((slots) => (n += slots.length));
     return n;
   }
 

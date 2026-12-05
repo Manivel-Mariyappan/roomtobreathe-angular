@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BOOKING_POLICY, SITE } from '../data/content';
+import { BOOKING_POLICY, CONSENT, CONSENT_VERSION, SITE } from '../data/content';
 import { SeoService } from '../core/seo.service';
 import { Icon } from '../shared/icon';
 import { PageHero } from '../shared/sections';
@@ -37,6 +37,44 @@ export class BookingPolicyPage {
       crumbs: [['Booking policy', 'booking-policy/']],
       description:
         'Room to Breathe booking policy: payment and confirmation, rescheduling, cancellations, late arrivals and refunds for online therapy sessions.',
+    });
+  }
+}
+
+@Component({
+  selector: 'app-consent',
+  imports: [PageHero],
+  template: ` <app-page-hero
+      [crumbs]="[['Consent to therapy', 'consent']]"
+      eyebrow="Policies"
+      heading="Consent to therapy"
+      lead="Before your first session, please read how therapy works with us, what stays confidential and what we ask of you. You agree to this when you book."
+    />
+    <section class="section">
+      <div class="container narrow prose">
+        @for (p of items; track p.title) {
+          <h2>{{ p.title }}</h2>
+          <p>{{ p.text }}</p>
+        }
+        <p class="note">
+          Version {{ version }}. Questions about any of this are welcome: write to
+          <a [href]="'mailto:' + email">{{ email }}</a> or ask in your first session.
+        </p>
+      </div>
+    </section>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ConsentPage {
+  protected readonly items = CONSENT;
+  protected readonly version = CONSENT_VERSION;
+  protected readonly email = SITE.email;
+  constructor() {
+    inject(SeoService).set({
+      path: 'consent/',
+      title: 'Consent to Therapy',
+      crumbs: [['Consent to therapy', 'consent/']],
+      description:
+        'How therapy works at Room to Breathe: confidentiality and its limits, online and in-person sessions, young clients, emergency contacts and your data rights.',
     });
   }
 }

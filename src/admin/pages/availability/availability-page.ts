@@ -14,6 +14,7 @@ import { NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-sele
 import { DataStore } from '../../../app/core/data-store';
 import { fmtTime, therapistDays, todayIST } from '../../../app/core/availability';
 import { BlockedDate, StoreSettings, Therapist } from '../../../app/data/models';
+import { Access } from '../../core/access';
 import { AdminAlerts } from '../../core/alerts.service';
 import { fromStruct, toStruct } from '../../core/ngb-dates';
 import { NumbersOnlyDirective } from '../../core/numbers-only.directive';
@@ -59,7 +60,8 @@ export class AvailabilityPage implements OnInit {
   readonly times = TIMES;
   readonly submitted = signal(false);
   readonly minDate = toStruct(todayIST())!;
-  readonly therapists = this.store.therapists;
+  readonly access = inject(Access);
+  readonly therapists = this.access.therapists;
   // ?therapist= when coming from a newly added therapist
   readonly therapistParam = input<string>(undefined, { alias: 'therapist' });
   // whose weekly hours are on screen
@@ -80,6 +82,11 @@ export class AvailabilityPage implements OnInit {
       Validators.required,
       Validators.min(0),
       Validators.max(336),
+    ]),
+    bufferMinutes: this.fb.nonNullable.control<string | number>(15, [
+      Validators.required,
+      Validators.min(0),
+      Validators.max(120),
     ]),
     holdMinutes: this.fb.nonNullable.control<string | number>(15, [
       Validators.required,
@@ -128,6 +135,7 @@ export class AvailabilityPage implements OnInit {
       daysAhead: a.daysAhead,
       minNoticeHours: a.minNoticeHours,
       holdMinutes: a.holdMinutes,
+      bufferMinutes: a.bufferMinutes ?? 15,
     });
     this.fillDates(this.form.controls.blocked, s.blocked);
     const first =
@@ -186,6 +194,7 @@ export class AvailabilityPage implements OnInit {
       daysAhead: s.availability.daysAhead,
       minNoticeHours: s.availability.minNoticeHours,
       holdMinutes: s.availability.holdMinutes,
+      bufferMinutes: s.availability.bufferMinutes ?? 15,
     });
     this.fillDates(this.form.controls.blocked, s.blocked);
   }
@@ -232,7 +241,7 @@ export class AvailabilityPage implements OnInit {
     this.form.markAsDirty();
   }
 
-  invalid(name: 'daysAhead' | 'minNoticeHours' | 'holdMinutes'): boolean {
+  invalid(name: 'daysAhead' | 'minNoticeHours' | 'holdMinutes' | 'bufferMinutes'): boolean {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || this.submitted());
   }
@@ -270,6 +279,7 @@ export class AvailabilityPage implements OnInit {
         daysAhead: Number(v.daysAhead) || 1,
         minNoticeHours: Number(v.minNoticeHours) || 0,
         holdMinutes: Number(v.holdMinutes) || 15,
+        bufferMinutes: Number(v.bufferMinutes) || 0,
       },
       blocked: this.mergeDates(cur.blocked, v.blocked),
     };
@@ -281,7 +291,7 @@ export class AvailabilityPage implements OnInit {
     if (this.form.invalid) {
       void this.alerts.error(
         'Please check the form',
-        'Show dates 1–120 days ahead, minimum notice 0–336 hours, hold time 5–1440 minutes. Each day off needs a date.',
+        'Show dates 1–120 days ahead, minimum notice 0–336 hours, gap between sessions 0–120 minutes, hold time 5–1440 minutes. Each day off needs a date.',
       );
       return;
     }
@@ -309,7 +319,8 @@ export class AvailabilityPage implements OnInit {
       ))
     )
       return;
-    await this.store.saveSettings(next);
+    // therapists only change their own hours; the practice rules stay as they were
+    if (this.access.managesSchedule()) await this.store.saveSettings(next);
     if (nextT) await this.store.saveTherapist(nextT);
     this.form.markAsPristine();
     void this.alerts.success(

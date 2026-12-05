@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -10,6 +17,7 @@ import { NgbActiveOffcanvas } from '@ng-bootstrap/ng-bootstrap';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { DataStore } from '../../../app/core/data-store';
 import { AdminRole, AdminUser } from '../../../app/data/models';
+import { ROLE_SUMMARY } from '../../core/access';
 import { AdminAuthService } from '../../core/admin-auth.service';
 import { AdminAlerts } from '../../core/alerts.service';
 import { sha256Hex } from '../../core/hash';
@@ -46,11 +54,13 @@ export class UserForm implements OnInit {
   // null when adding a new user
   user: AdminUser | null = null;
 
-  readonly roles: { value: AdminRole; label: string }[] = [
-    { value: 'Owner', label: 'Owner: full access, including payments, settings and users' },
-    { value: 'Therapist', label: 'Therapist: bookings, availability and enquiries' },
-    { value: 'Front desk', label: 'Front desk: bookings and enquiries' },
-  ];
+  readonly roles = (Object.keys(ROLE_SUMMARY) as AdminRole[]).map((value) => ({
+    value,
+    label: ROLE_SUMMARY[value],
+  }));
+  readonly therapists = computed(() =>
+    this.store.therapists().map((t) => ({ id: t.id, label: t.name })),
+  );
   readonly submitted = signal(false);
   readonly showPassword = signal(false);
 
@@ -60,6 +70,7 @@ export class UserForm implements OnInit {
     mobile: ['', Validators.pattern(/^\d{10}$/)],
     username: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9._]{3,30}$/)]],
     role: this.fb.nonNullable.control<AdminRole>('Front desk'),
+    therapistId: this.fb.nonNullable.control(''),
     passwords: this.fb.nonNullable.group(
       { password: [''], confirmPassword: [''] },
       { validators: passwordsMatch },
@@ -67,18 +78,28 @@ export class UserForm implements OnInit {
   });
 
   ngOnInit(): void {
+    // a Therapist login must be tied to one therapist, whose sessions it sees
+    const link = this.form.controls.therapistId;
+    const fit = (role: AdminRole) => {
+      link.setValidators(role === 'Therapist' ? Validators.required : null);
+      if (role !== 'Therapist') link.setValue('');
+      link.updateValueAndValidity();
+    };
+    this.form.controls.role.valueChanges.subscribe(fit);
     const u = this.user;
     const password = this.form.controls.passwords.controls.password;
     if (u) {
       this.form.patchValue(u);
       password.setValidators(Validators.minLength(8));
+      fit(u.role);
+      link.setValue(u.therapistId ?? '');
     } else {
       password.setValidators([Validators.required, Validators.minLength(8)]);
     }
     password.updateValueAndValidity();
   }
 
-  invalid(name: 'fullName' | 'email' | 'mobile' | 'username'): boolean {
+  invalid(name: 'fullName' | 'email' | 'mobile' | 'username' | 'therapistId'): boolean {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || this.submitted());
   }
@@ -99,7 +120,7 @@ export class UserForm implements OnInit {
     if (this.form.invalid) {
       void this.alerts.error(
         'Please check the form',
-        'Some fields are missing or invalid. Please review the highlighted fields.',
+        'Some fields are missing or invalid. Please review the highlighted fields. A Therapist login needs a linked therapist.',
       );
       return;
     }
@@ -134,6 +155,7 @@ export class UserForm implements OnInit {
     const record: AdminUser = {
       id: this.user?.id ?? `usr-${Date.now().toString(36)}`,
       ...v,
+      therapistId: v.role === 'Therapist' ? v.therapistId : undefined,
       fullName: v.fullName.trim(),
       username,
       active: this.user?.active ?? true,

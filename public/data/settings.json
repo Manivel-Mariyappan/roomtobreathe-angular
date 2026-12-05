@@ -2,7 +2,8 @@
   "availability": {
     "daysAhead": 21,
     "minNoticeHours": 24,
-    "holdMinutes": 15
+    "holdMinutes": 15,
+    "bufferMinutes": 15
   },
   "blocked": [
     {
@@ -18,7 +19,8 @@
     "location": "Chennai",
     "address": "",
     "mapUrl": "",
-    "note": "The full address is shared with your booking confirmation."
+    "note": "The full address is shared with your booking confirmation.",
+    "rooms": 1
   },
   "payments": {
     "razorpayKeyId": "",

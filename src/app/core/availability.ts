@@ -35,9 +35,49 @@ export function occupies(b: BookingRecord, holdMinutes: number, now = Date.now()
 export interface SlotQuery {
   service: string;
   mode: SessionMode;
+  minutes?: number; // length of the session being booked
   therapistId?: string; // empty means anyone who offers the service
   ignoreId?: string; // a booking to leave out, e.g. the one being edited
   now?: number;
+}
+
+export interface Wanted {
+  therapistId: string;
+  date: string;
+  time: string;
+  minutes: number;
+  mode: SessionMode;
+  ignoreId?: string;
+  now?: number;
+}
+
+const DEFAULT_MINUTES = 60;
+
+// Why a session can't go at this time: the therapist is busy (including the gap they need
+// between sessions), or every therapy room is taken for an in-person session. Null when free.
+export function clash(
+  s: StoreSettings,
+  bookings: BookingRecord[],
+  w: Wanted,
+): 'therapist' | 'room' | null {
+  const gap = (s.availability.bufferMinutes ?? 0) * 60000;
+  const start = slotStart(w.date, w.time);
+  const end = start + w.minutes * 60000;
+  const live = bookings.filter(
+    (b) =>
+      b.date === w.date && b.id !== w.ignoreId && occupies(b, s.availability.holdMinutes, w.now),
+  );
+  const overlaps = (b: BookingRecord, pad: number) => {
+    const bs = slotStart(b.date, b.time);
+    const be = bs + (b.minutes || DEFAULT_MINUTES) * 60000;
+    return start < be + pad && bs < end + pad;
+  };
+  if (live.some((b) => b.therapistId === w.therapistId && overlaps(b, gap))) return 'therapist';
+  if (w.mode === 'in_person') {
+    const rooms = Math.max(1, s.inPerson?.rooms ?? 1);
+    if (live.filter((b) => b.mode === 'in_person' && overlaps(b, 0)).length >= rooms) return 'room';
+  }
+  return null;
 }
 
 // therapists who take this service in this format
@@ -52,24 +92,29 @@ export function therapistDays(
   s: StoreSettings,
   t: Therapist,
   bookings: BookingRecord[],
-  now = Date.now(),
-  ignoreId = '',
+  o: { minutes?: number; mode?: SessionMode; now?: number; ignoreId?: string } = {},
 ): Map<string, string[]> {
   const a = s.availability;
+  const now = o.now ?? Date.now();
   const off = new Set([...s.blocked, ...(t.daysOff ?? [])].map((b) => b.date));
-  const taken = new Set(
-    bookings
-      .filter((b) => b.therapistId === t.id && b.id !== ignoreId && occupies(b, a.holdMinutes, now))
-      .map((b) => `${b.date} ${b.time}`),
-  );
-  const start = todayIST(now);
+  const first = todayIST(now);
   const out = new Map<string, string[]>();
   for (let k = 0; k < a.daysAhead; k++) {
-    const iso = addDays(start, k);
+    const iso = addDays(first, k);
     if (off.has(iso)) continue;
     const dow = new Date(iso + 'T00:00:00Z').getUTCDay();
     const slots = (t.weekly[DAY_KEYS[dow]] ?? []).filter(
-      (hm) => !taken.has(`${iso} ${hm}`) && slotStart(iso, hm) - now >= a.minNoticeHours * 3600000,
+      (hm) =>
+        slotStart(iso, hm) - now >= a.minNoticeHours * 3600000 &&
+        !clash(s, bookings, {
+          therapistId: t.id,
+          date: iso,
+          time: hm,
+          minutes: o.minutes ?? DEFAULT_MINUTES,
+          mode: o.mode ?? 'online',
+          ignoreId: o.ignoreId,
+          now,
+        }),
     );
     if (slots.length) out.set(iso, slots);
   }
@@ -88,7 +133,7 @@ export function freeDays(
   );
   const merged = new Map<string, Set<string>>();
   for (const t of pool)
-    for (const [iso, slots] of therapistDays(s, t, bookings, q.now, q.ignoreId)) {
+    for (const [iso, slots] of therapistDays(s, t, bookings, q)) {
       const set = merged.get(iso) ?? new Set<string>();
       slots.forEach((x) => set.add(x));
       merged.set(iso, set);
@@ -110,7 +155,7 @@ export function pickTherapist(
       .length;
   return eligible(therapists, q.service, q.mode)
     .filter((t) => !q.therapistId || t.id === q.therapistId)
-    .filter((t) => therapistDays(s, t, bookings, q.now, q.ignoreId).get(q.date)?.includes(q.time))
+    .filter((t) => therapistDays(s, t, bookings, q).get(q.date)?.includes(q.time))
     .sort((a, b) => load(a.id) - load(b.id) || a.order - b.order)[0];
 }
 

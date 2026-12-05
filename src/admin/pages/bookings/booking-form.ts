@@ -16,8 +16,17 @@ import {
 } from '@ng-bootstrap/ng-bootstrap';
 import { NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-select';
 import { DataStore } from '../../../app/core/data-store';
-import { DAY_KEYS, fmtDate, fmtTime, occupies, todayIST } from '../../../app/core/availability';
-import { BookingRecord, BookingStatus, PaymentStatus, SessionMode } from '../../../app/data/models';
+import { DAY_KEYS, clash, fmtDate, fmtTime, todayIST } from '../../../app/core/availability';
+import { CONSENT_VERSION } from '../../../app/data/content';
+import {
+  BookingRecord,
+  BookingStatus,
+  Intake,
+  PaymentStatus,
+  SessionMode,
+} from '../../../app/data/models';
+import { AdminAuthService } from '../../core/admin-auth.service';
+import { sameClient } from '../../core/clients';
 import { AdminAlerts } from '../../core/alerts.service';
 import {
   BOOKING_STATUS,
@@ -30,6 +39,7 @@ import {
   tenDigits,
 } from '../../core/labels';
 import { Lookups } from '../../core/lookups';
+import { Access } from '../../core/access';
 import { fromStruct, toStruct } from '../../core/ngb-dates';
 import { NumbersOnlyDirective } from '../../core/numbers-only.directive';
 import { AdminCard } from '../../shared/admin-card';
@@ -64,6 +74,8 @@ export class BookingForm implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly alerts = inject(AdminAlerts);
   private readonly names = inject(Lookups);
+  readonly access = inject(Access);
+  private readonly auth = inject(AdminAuthService);
   readonly offcanvas = inject(NgbActiveOffcanvas);
   private readonly panels = inject(NgbOffcanvas);
   readonly formatInr = formatInr;
@@ -115,6 +127,40 @@ export class BookingForm implements OnInit {
     adminNotes: this.fb.nonNullable.control(''),
     nextVisitDate: this.fb.control<NgbDateStruct | null>(null),
     nextVisitNotes: this.fb.nonNullable.control('', Validators.maxLength(1000)),
+    emergencyName: this.fb.nonNullable.control('', Validators.maxLength(80)),
+    emergencyPhone: this.fb.nonNullable.control('', Validators.pattern(/^(\+?[0-9()\s-]{8,})?$/)),
+  });
+  // consent on file: from this booking, or recorded here by staff
+  readonly consent = signal<{ at: string; version: string; by: string; guardian: boolean } | null>(
+    null,
+  );
+  // consent the client already gave on an earlier booking
+  readonly earlierConsent = computed(() => {
+    const v = this.value();
+    const who = { email: v.email ?? '', phone: v.mobile ?? '' };
+    return (
+      this.store
+        .bookings()
+        .filter((b) => b.id !== this.booking?.id && !!b.intake?.consentAt && sameClient(who, b))
+        .map((b) => b.intake!)
+        .sort((a, b) => b.consentAt.localeCompare(a.consentAt))
+        .at(0) ?? null
+    );
+  });
+  // what the card shows: this booking's consent, else the client's earlier one
+  readonly consentOnFile = computed(() => {
+    const own = this.consent();
+    if (own) return { ...own, earlier: false };
+    const e = this.earlierConsent();
+    return e
+      ? {
+          at: e.consentAt,
+          version: e.consentVersion,
+          by: e.consentBy,
+          guardian: e.guardianConsent,
+          earlier: true,
+        }
+      : null;
   });
 
   readonly value = toSignal(this.form.valueChanges, {
@@ -135,7 +181,7 @@ export class BookingForm implements OnInit {
   // who takes this service in this format (the booking's own therapist always stays listed)
   readonly therapists = computed(() => {
     const v = this.value();
-    return this.store
+    return this.access
       .therapists()
       .filter(
         (t) =>
@@ -168,24 +214,28 @@ export class BookingForm implements OnInit {
     const list = [
       ...new Set([...base, ...(this.booking?.date === iso ? [this.booking.time] : [])]),
     ].sort();
-    const hold = this.store.settings()?.availability.holdMinutes ?? 15;
-    const taken = new Map(
-      this.store
-        .bookings()
-        .filter(
-          (b) =>
-            b.therapistId === t.id &&
-            b.date === iso &&
-            b.id !== this.booking?.id &&
-            occupies(b, hold),
-        )
-        .map((b) => [b.time, b.name]),
-    );
-    return list.map((t) => ({
-      id: t,
-      label: taken.has(t) ? `${fmtTime(t)} · booked (${taken.get(t)})` : fmtTime(t),
-      disabled: taken.has(t),
-    }));
+    const settings = this.store.settings();
+    const minutes = this.service()?.minutes ?? 60;
+    const mode = this.value().mode ?? 'online';
+    return list.map((time) => {
+      const why = settings
+        ? clash(settings, this.store.bookings(), {
+            therapistId: t.id,
+            date: iso,
+            time,
+            minutes,
+            mode,
+            ignoreId: this.booking?.id,
+          })
+        : null;
+      return {
+        id: time,
+        label: !why
+          ? fmtTime(time)
+          : `${fmtTime(time)} · ${why === 'room' ? 'no room free' : `${t.name} is busy`}`,
+        disabled: !!why,
+      };
+    });
   });
 
   readonly price = computed(() => this.service()?.price ?? 0);
@@ -224,7 +274,16 @@ export class BookingForm implements OnInit {
         adminNotes: b.adminNotes,
         nextVisitDate: toStruct(b.nextVisit?.date ?? ''),
         nextVisitNotes: b.nextVisit?.notes ?? '',
+        emergencyName: b.intake?.emergencyName ?? '',
+        emergencyPhone: b.intake?.emergencyPhone ?? '',
       });
+      if (b.intake?.consentAt)
+        this.consent.set({
+          at: b.intake.consentAt,
+          version: b.intake.consentVersion,
+          by: b.intake.consentBy,
+          guardian: b.intake.guardianConsent,
+        });
     } else {
       const f = this.prefill;
       this.form.patchValue({
@@ -297,7 +356,7 @@ export class BookingForm implements OnInit {
     if (this.times().find((t) => t.id === v.time)?.disabled) {
       void this.alerts.error(
         'Time not available',
-        `${this.therapist()?.name} already has ${fmtTime(v.time!)} on ${fmtDate(date)} booked. Choose another time.`,
+        `${fmtTime(v.time!)} on ${fmtDate(date)} overlaps another session (or the gap between sessions, or every room is in use). Choose another time.`,
       );
       return;
     }
@@ -342,6 +401,7 @@ export class BookingForm implements OnInit {
           ? { date: fromStruct(v.nextVisitDate), notes: v.nextVisitNotes.trim() }
           : undefined,
       enquiryId: this.booking?.enquiryId ?? this.prefill?.enquiryId,
+      intake: this.intake(v.emergencyName, v.emergencyPhone),
       adminNotes: v.adminNotes.trim(),
       payment: {
         status: v.paymentStatus,
@@ -374,6 +434,28 @@ export class BookingForm implements OnInit {
           : 'Please try again.',
       );
     }
+  }
+
+  // consent given on paper, by email or WhatsApp: note who recorded it and when
+  async recordConsent(): Promise<void> {
+    const guardian = this.form.controls.sessionFor.value === 'My child or teenager';
+    if (
+      !(await this.alerts.confirm(
+        'Record consent as received?',
+        guardian
+          ? 'Confirm a parent or guardian has read and agreed to the consent to therapy for the young person.'
+          : 'Confirm the client has read and agreed to the consent to therapy (on paper, by email or by message).',
+        'Yes, record it',
+      ))
+    )
+      return;
+    this.consent.set({
+      at: new Date().toISOString(),
+      version: CONSENT_VERSION,
+      by: this.auth.currentUser()?.fullName || 'Admin',
+      guardian,
+    });
+    this.form.markAsDirty();
   }
 
   // a new booking for the same client, on the suggested date if one was set
@@ -460,6 +542,22 @@ export class BookingForm implements OnInit {
       'Room to Breathe',
     ];
     return `mailto:${b.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+  }
+
+  private intake(emergencyName: string, emergencyPhone: string): Intake | undefined {
+    const c = this.consentOnFile();
+    const earlier = this.earlierConsent();
+    const name = emergencyName.trim() || earlier?.emergencyName || '';
+    const phone = emergencyPhone.trim() || earlier?.emergencyPhone || '';
+    if (!c && !name && !phone) return this.booking?.intake;
+    return {
+      emergencyName: name,
+      emergencyPhone: phone,
+      guardianConsent: c?.guardian ?? false,
+      consentAt: c?.at ?? '',
+      consentVersion: c?.version ?? '',
+      consentBy: c?.by ?? '',
+    };
   }
 
   private placeLines(): string[] {

@@ -19,6 +19,7 @@ import { AdminAlerts } from '../../core/alerts.service';
 import { downloadCsv } from '../../core/csv';
 import { BOOKING_STATUS, BOOKING_STATUS_KEYS, PAYMENT_STATUS, formatInr } from '../../core/labels';
 import { Lookups } from '../../core/lookups';
+import { Access } from '../../core/access';
 import {
   adminGridTheme,
   badge,
@@ -45,7 +46,8 @@ export class BookingsPage {
   private readonly alerts = inject(AdminAlerts);
   private readonly router = inject(Router);
   private readonly names = inject(Lookups);
-  readonly therapists = this.store.therapists;
+  readonly access = inject(Access);
+  readonly therapists = this.access.therapists;
   readonly therapistId = signal('');
 
   // ?status= and ?id= (from the dashboard)
@@ -61,12 +63,12 @@ export class BookingsPage {
   readonly getRowId = (p: { data: BookingRecord }) => p.data.id;
   readonly today = todayIST();
 
-  readonly demoCount = computed(() => this.store.bookings().filter((b) => b.demo).length);
+  readonly demoCount = computed(() => this.access.bookings().filter((b) => b.demo).length);
 
   private readonly inRange = computed(() => {
     const w = this.when(),
       t = this.today;
-    return this.store
+    return this.access
       .bookings()
       .filter((b) => w === 'all' || (w === 'upcoming' ? b.date >= t : b.date < t))
       .filter((b) => !this.therapistId() || b.therapistId === this.therapistId());
@@ -177,7 +179,7 @@ export class BookingsPage {
           this.status.set(s as BookingStatus);
           this.when.set('all');
         }
-        const b = id ? this.store.bookings().find((x) => x.id === id) : undefined;
+        const b = id ? this.access.bookings().find((x) => x.id === id) : undefined;
         if (b) {
           this.when.set('all');
           this.open(b);
@@ -257,7 +259,7 @@ export class BookingsPage {
       ))
     )
       return;
-    for (const b of this.store.bookings().filter((x) => x.demo))
+    for (const b of this.access.bookings().filter((x) => x.demo))
       await this.store.deleteBooking(b.id);
     void this.alerts.toast('Demo bookings deleted');
   }

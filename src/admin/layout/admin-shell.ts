@@ -13,6 +13,7 @@ import {
 import { NgbOffcanvas } from '@ng-bootstrap/ng-bootstrap';
 import { filter, map } from 'rxjs';
 import { DataStore } from '../../app/core/data-store';
+import { Access, Area } from '../core/access';
 import { AdminAuthService } from '../core/admin-auth.service';
 import { AdminAlerts } from '../core/alerts.service';
 
@@ -26,12 +27,13 @@ import { AdminAlerts } from '../core/alerts.service';
 export class AdminShell {
   readonly auth = inject(AdminAuthService);
   readonly store = inject(DataStore);
+  private readonly access = inject(Access);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly offcanvas = inject(NgbOffcanvas);
   private readonly alerts = inject(AdminAlerts);
 
-  readonly nav = [
+  private readonly allNav = [
     { group: 'Overview', items: [{ path: 'dashboard', label: 'Dashboard', icon: '◔' }] },
     {
       group: 'Practice',
@@ -57,9 +59,18 @@ export class AdminShell {
     },
   ];
 
+  // only what this login may open; empty groups disappear
+  readonly nav = computed(() =>
+    this.allNav
+      .map((g) => ({ ...g, items: g.items.filter((i) => this.access.can(i.path as Area)) }))
+      .filter((g) => g.items.length),
+  );
+
   readonly counts = computed<Record<string, number>>(() => ({
-    bookings: this.store.bookings().filter((b) => b.status === 'pending_payment').length,
-    enquiries: this.store.enquiries().filter((e) => e.status === 'new').length,
+    bookings: this.access.bookings().filter((b) => b.status === 'pending_payment').length,
+    enquiries: this.access.seesEnquiries()
+      ? this.store.enquiries().filter((e) => e.status === 'new').length
+      : 0,
   }));
 
   readonly heading = toSignal(

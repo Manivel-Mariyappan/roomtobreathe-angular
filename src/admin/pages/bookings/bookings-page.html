@@ -51,17 +51,19 @@
       aria-label="Search bookings"
       (input)="search.set($any($event.target).value)"
     />
-    <select
-      class="form-select form-select-sm w-auto"
-      aria-label="Filter by therapist"
-      [value]="therapistId()"
-      (change)="therapistId.set($any($event.target).value)"
-    >
-      <option value="">All therapists</option>
-      @for (t of therapists(); track t.id) {
-        <option [value]="t.id">{{ t.name }}</option>
-      }
-    </select>
+    @if (!access.therapistScope()) {
+      <select
+        class="form-select form-select-sm w-auto"
+        aria-label="Filter by therapist"
+        [value]="therapistId()"
+        (change)="therapistId.set($any($event.target).value)"
+      >
+        <option value="">All therapists</option>
+        @for (t of therapists(); track t.id) {
+          <option [value]="t.id">{{ t.name }}</option>
+        }
+      </select>
+    }
     <button type="button" class="btn btn-sm btn-outline-secondary" (click)="exportCsv()">
       Export CSV
     </button>

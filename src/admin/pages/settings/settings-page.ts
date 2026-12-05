@@ -11,13 +11,14 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DataStore } from '../../../app/core/data-store';
 import { todayIST } from '../../../app/core/availability';
 import { AdminAlerts } from '../../core/alerts.service';
+import { NumbersOnlyDirective } from '../../core/numbers-only.directive';
 import { AdminCard } from '../../shared/admin-card';
 import { UiOnlyNote } from '../../shared/ui-only-note';
 
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, AdminCard, UiOnlyNote],
+  imports: [ReactiveFormsModule, NumbersOnlyDirective, AdminCard, UiOnlyNote],
   templateUrl: './settings-page.html',
   styles: `
     /* read-only explanation, tinted so it doesn't look like a field */
@@ -49,6 +50,11 @@ export class SettingsPage implements OnInit {
     address: ['', Validators.maxLength(300)],
     mapUrl: ['', Validators.pattern(/^(https:\/\/\S+)?$/)],
     note: ['', Validators.maxLength(200)],
+    rooms: this.fb.nonNullable.control<string | number>(1, [
+      Validators.required,
+      Validators.min(1),
+      Validators.max(20),
+    ]),
   });
 
   // the area is required while any service can be booked in person
@@ -132,6 +138,7 @@ export class SettingsPage implements OnInit {
         address: v.address.trim(),
         mapUrl: v.mapUrl.trim(),
         note: v.note.trim(),
+        rooms: Number(v.rooms) || 1,
       },
     });
     this.form.markAsPristine();

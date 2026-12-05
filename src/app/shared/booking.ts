@@ -11,7 +11,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
-import { BOOKING, IN_PERSON, MODE_LABELS, SITE } from '../data/content';
+import { BOOKING, CONSENT_VERSION, IN_PERSON, MODE_LABELS, SITE } from '../data/content';
 import { Catalog } from '../core/catalog';
 import { FormService } from '../core/form.service';
 import { DataStore } from '../core/data-store';
@@ -39,7 +39,23 @@ type Done = {
   pay: string;
   ics: SafeUrl | null;
 };
-const STEP_FIELDS = [['service'], ['time'], ['name', 'email', 'phone', 'who', 'policy'], []];
+const STEP_FIELDS = [
+  ['service'],
+  ['time'],
+  [
+    'name',
+    'email',
+    'phone',
+    'who',
+    'emergencyName',
+    'emergencyPhone',
+    'guardian',
+    'consent',
+    'policy',
+  ],
+  [],
+];
+const PHONE = /^[0-9+()\s-]{8,}$/;
 
 // Steps: service, format/therapist/time (IST), details, review + pay. Without a Razorpay key the booking
 // is saved as awaiting payment and the client gets the payment link / UPI id instead.
@@ -96,11 +112,19 @@ export class BookingWizard {
     firstSession: ['Yes, my first session'],
     who: ['', Validators.required],
     notes: [''],
+    // asked before a first session; only used if we're seriously worried about safety
+    emergencyName: [''],
+    emergencyPhone: [''],
+    guardian: [false],
+    consent: [false, Validators.requiredTrue],
     policy: [false, Validators.requiredTrue],
     _gotcha: [''],
   });
 
   constructor() {
+    this.form.controls.firstSession.valueChanges.subscribe(() => this.fitIntake());
+    this.form.controls.who.valueChanges.subscribe(() => this.fitIntake());
+    this.fitIntake();
     afterNextRender(async () => {
       try {
         await this.store.load();
@@ -120,6 +144,27 @@ export class BookingWizard {
     });
   }
 
+  protected firstTime() {
+    return this.form.controls.firstSession.value.startsWith('Yes');
+  }
+  protected forChild() {
+    return this.form.controls.who.value === 'My child or teenager';
+  }
+
+  // emergency contact for first sessions, guardian consent for under-18s
+  private fitIntake() {
+    const c = this.form.controls;
+    const first = this.firstTime();
+    c.emergencyName.setValidators(first ? Validators.required : null);
+    c.emergencyPhone.setValidators(
+      first ? [Validators.required, Validators.pattern(PHONE)] : Validators.pattern(PHONE),
+    );
+    c.guardian.setValidators(this.forChild() ? Validators.requiredTrue : null);
+    [c.emergencyName, c.emergencyPhone, c.guardian].forEach((x) =>
+      x.updateValueAndValidity({ emitEvent: false }),
+    );
+  }
+
   protected keyId() {
     return this.store.settings()?.payments.razorpayKeyId ?? '';
   }
@@ -135,6 +180,7 @@ export class BookingWizard {
           daysAhead: BOOKING.daysAhead,
           minNoticeHours: BOOKING.minNoticeHours,
           holdMinutes: 15,
+          bufferMinutes: 15,
         },
         blocked: [],
         inPerson: IN_PERSON,
@@ -183,6 +229,7 @@ export class BookingWizard {
       ? freeDays(this.settings(), this.catalog.therapists(), this.store.bookings(), {
           service: v.service,
           mode: v.mode,
+          minutes: this.service()?.minutes,
           therapistId: v.therapist,
           ignoreId: this.pending()?.id,
         })
@@ -280,6 +327,7 @@ export class BookingWizard {
           {
             service: s.slug,
             mode: v.mode,
+            minutes: s.minutes,
             therapistId: v.therapist,
             date: v.date,
             time: v.time,
@@ -300,6 +348,14 @@ export class BookingWizard {
           firstSession: v.firstSession.startsWith('Yes'),
           sessionFor: v.who,
           notes: v.notes.trim(),
+          intake: {
+            emergencyName: v.emergencyName.trim(),
+            emergencyPhone: v.emergencyPhone.trim(),
+            guardianConsent: this.forChild() && v.guardian,
+            consentAt: new Date().toISOString(),
+            consentVersion: CONSENT_VERSION,
+            consentBy: 'client',
+          },
           source: 'website',
         });
         this.pending.set(rec);

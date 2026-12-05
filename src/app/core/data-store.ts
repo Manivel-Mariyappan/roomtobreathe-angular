@@ -12,7 +12,7 @@ import {
   Therapist,
 } from '../data/models';
 import { IN_PERSON, SERVICES, THERAPISTS } from '../data/content';
-import { occupies } from './availability';
+import { clash } from './availability';
 
 export type NewBooking = Omit<
   BookingRecord,
@@ -73,7 +73,8 @@ function upgrade(d: StoreData): StoreData {
   if (oldWeekly && !Array.isArray(d.therapists))
     therapists = therapists.map((t, i) => (i === 0 ? { ...t, weekly: oldWeekly } : t));
   delete settings.availability.weekly;
-  settings.inPerson ??= { ...IN_PERSON };
+  settings.inPerson = { ...IN_PERSON, ...settings.inPerson };
+  settings.availability.bufferMinutes ??= 15;
   const lead = therapists[0]?.id ?? '';
   return {
     ...d,
@@ -173,14 +174,8 @@ export class LocalJsonStore extends DataStore {
 
   async createBooking(b: NewBooking): Promise<BookingRecord> {
     const d = await this.need();
-    const clash = d.bookings.find(
-      (x) =>
-        x.therapistId === b.therapistId &&
-        x.date === b.date &&
-        x.time === b.time &&
-        occupies(x, d.settings.availability.holdMinutes),
-    );
-    if (clash) throw new Error('SLOT_TAKEN');
+    // checked again here, in case someone else took the time while the client was deciding
+    if (clash(d.settings, d.bookings, b)) throw new Error('SLOT_TAKEN');
     const rec: BookingRecord = {
       status: 'pending_payment',
       payment: { status: 'unpaid', method: '', reference: '', paidAt: '' },

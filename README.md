@@ -13,7 +13,12 @@ npm run build        # static output in dist/roomtobreathe-angular/browser
 ```
 
 - **Admin:** open http://localhost:4200/admin.
-- **Demo sign-in:** username `admin`, password `Breathe@2026`. Change it under Admin → Admin users.
+- **Demo sign-ins** (password `Breathe@2026` for all):
+  - `admin` (Owner): everything.
+  - `frontdesk` (Front desk): bookings, enquiries and availability. Doesn't see therapists' next-visit notes.
+  - `therapist` (Therapist): only the associate therapist's own sessions, hours and client history.
+- Locked out of the demo? Use "Restore demo login" on the sign-in page.
+- Roles are checked in the browser for now; the backend must enforce the same rules.
 
 ## Where things live
 

@@ -3,6 +3,7 @@ import { NgbDateParserFormatter, NgbOffcanvas } from '@ng-bootstrap/ng-bootstrap
 import { provideSweetAlert2 } from '@sweetalert2/ngx-sweetalert2';
 import { adminStylesGuard } from './core/admin-styles';
 import { adminGuard } from './core/admin.guard';
+import { areaGuard } from './core/access';
 import { AdminAlerts } from './core/alerts.service';
 import { DmyDateFormatter } from './core/date-formatter';
 
@@ -34,48 +35,56 @@ export const ADMIN_ROUTES: Routes = [
           { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
           {
             path: 'dashboard',
+            canActivate: [areaGuard('dashboard')],
             loadComponent: () =>
               import('./pages/dashboard/dashboard-page').then((m) => m.DashboardPage),
             ...page('Dashboard'),
           },
           {
             path: 'bookings',
+            canActivate: [areaGuard('bookings')],
             loadComponent: () =>
               import('./pages/bookings/bookings-page').then((m) => m.BookingsPage),
             ...page('Bookings'),
           },
           {
             path: 'enquiries',
+            canActivate: [areaGuard('enquiries')],
             loadComponent: () =>
               import('./pages/enquiries/enquiries-page').then((m) => m.EnquiriesPage),
             ...page('Enquiries'),
           },
           {
             path: 'services',
+            canActivate: [areaGuard('services')],
             loadComponent: () =>
               import('./pages/services/services-page').then((m) => m.ServicesPage),
             ...page('Services'),
           },
           {
             path: 'therapists',
+            canActivate: [areaGuard('therapists')],
             loadComponent: () =>
               import('./pages/therapists/therapists-page').then((m) => m.TherapistsPage),
             ...page('Therapists'),
           },
           {
             path: 'availability',
+            canActivate: [areaGuard('availability')],
             loadComponent: () =>
               import('./pages/availability/availability-page').then((m) => m.AvailabilityPage),
             ...page('Availability'),
           },
           {
             path: 'settings',
+            canActivate: [areaGuard('settings')],
             loadComponent: () =>
               import('./pages/settings/settings-page').then((m) => m.SettingsPage),
             ...page('Practice settings'),
           },
           {
             path: 'users',
+            canActivate: [areaGuard('users')],
             loadComponent: () => import('./pages/users/users-page').then((m) => m.UsersPage),
             ...page('Admin users'),
           },

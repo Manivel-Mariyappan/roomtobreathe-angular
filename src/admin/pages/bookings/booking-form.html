@@ -373,6 +373,57 @@
         </admin-card>
       }
 
+      <admin-card heading="Consent and intake" subtitle="Needed before the first session" icon="✓">
+        @if (consentOnFile(); as c) {
+          <div class="alert alert-success py-2 small mb-3">
+            Consent on file · {{ formatDateTime(c.at) }} ·
+            {{ c.by === 'client' ? 'given online' : 'recorded by ' + c.by }}
+            @if (c.guardian) {
+              · by parent/guardian
+            }
+            @if (c.earlier) {
+              (earlier booking)
+            }
+          </div>
+        } @else {
+          <div
+            class="alert alert-warning py-2 small mb-3 d-flex flex-wrap align-items-center gap-2"
+          >
+            No consent on file yet.
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-dark ms-auto"
+              (click)="recordConsent()"
+            >
+              Record consent received
+            </button>
+          </div>
+        }
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="b-ec-name">Emergency contact</label>
+            <input
+              id="b-ec-name"
+              class="form-control"
+              formControlName="emergencyName"
+              [placeholder]="earlierConsent()?.emergencyName || 'Name and relationship'"
+            />
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="b-ec-phone">Their phone</label>
+            <input
+              id="b-ec-phone"
+              class="form-control"
+              formControlName="emergencyPhone"
+              [placeholder]="earlierConsent()?.emergencyPhone || ''"
+              [class.is-invalid]="invalid('emergencyPhone')"
+            />
+            <div class="invalid-feedback">Enter a valid phone number.</div>
+          </div>
+        </div>
+        <div class="form-text">Only for serious concern about the client's safety.</div>
+      </admin-card>
+
       <admin-card
         heading="Next visit"
         subtitle="Shown in the client history when they come back"
@@ -412,18 +463,24 @@
             </div>
             <div class="form-text">It appears under follow-ups on the dashboard when due.</div>
           </div>
-          <div>
-            <label class="form-label" for="b-next-notes">Notes for next visit</label>
-            <textarea
-              id="b-next-notes"
-              class="form-control"
-              rows="3"
-              formControlName="nextVisitNotes"
-              placeholder="What to pick up next time, e.g. review the sleep diary"
-              [class.is-invalid]="invalid('nextVisitNotes')"
-            ></textarea>
-            <div class="invalid-feedback">Up to 1000 characters.</div>
-          </div>
+          @if (access.seesSessionNotes()) {
+            <div>
+              <label class="form-label" for="b-next-notes">Notes for next visit</label>
+              <textarea
+                id="b-next-notes"
+                class="form-control"
+                rows="3"
+                formControlName="nextVisitNotes"
+                placeholder="What to pick up next time, e.g. review the sleep diary"
+                [class.is-invalid]="invalid('nextVisitNotes')"
+              ></textarea>
+              <div class="invalid-feedback">Up to 1000 characters.</div>
+            </div>
+          } @else if (booking?.nextVisit?.notes) {
+            <p class="small text-body-secondary mb-0">
+              The therapist left notes for the next visit.
+            </p>
+          }
         </div>
         @if (booking) {
           <div card-footer>

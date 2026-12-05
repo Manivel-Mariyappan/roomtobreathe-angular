@@ -3,6 +3,7 @@ import { DataStore } from '../../app/core/data-store';
 import { fmtDate, fmtTime } from '../../app/core/availability';
 import { BOOKING_STATUS, ENQUIRY_STATUS } from '../core/labels';
 import { Lookups } from '../core/lookups';
+import { Access } from '../core/access';
 import { sameClient } from '../core/clients';
 import { AdminCard } from './admin-card';
 import { formatDateTime } from './grid';
@@ -35,7 +36,7 @@ type Item =
                   {{ names.serviceName(b.service) }} · {{ names.therapistName(b.therapistId) }} ·
                   {{ names.modeName(b.mode) }} · {{ b.id }}
                 </div>
-                @if (b.nextVisit?.notes || b.nextVisit?.date) {
+                @if (access.seesSessionNotes() && (b.nextVisit?.notes || b.nextVisit?.date)) {
                   <div class="history-note next">
                     <span class="fw-semibold">For the next visit</span>
                     @if (b.nextVisit?.date) {
@@ -104,6 +105,7 @@ type Item =
 export class ClientHistory {
   private readonly store = inject(DataStore);
   readonly names = inject(Lookups);
+  readonly access = inject(Access);
   readonly email = input('');
   readonly phone = input('');
   // the record already open, left out of its own history
@@ -117,10 +119,14 @@ export class ClientHistory {
 
   private readonly who = computed(() => ({ email: this.email(), phone: this.phone() }));
   private readonly bookings = computed(() =>
-    this.store.bookings().filter((b) => b.id !== this.excludeId() && sameClient(this.who(), b)),
+    this.access.bookings().filter((b) => b.id !== this.excludeId() && sameClient(this.who(), b)),
   );
   private readonly enquiries = computed(() =>
-    this.store.enquiries().filter((e) => e.id !== this.excludeId() && sameClient(this.who(), e)),
+    !this.access.seesEnquiries()
+      ? []
+      : this.store
+          .enquiries()
+          .filter((e) => e.id !== this.excludeId() && sameClient(this.who(), e)),
   );
 
   readonly items = computed<Item[]>(() =>

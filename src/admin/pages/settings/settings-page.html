@@ -191,15 +191,32 @@
         </div>
       </div>
       <div class="col-12">
-        <label class="form-label" for="s-note">Note for clients</label>
-        <input
-          id="s-note"
-          class="form-control"
-          formControlName="note"
-          placeholder="e.g. Parking is available on the side street."
-          [class.is-invalid]="invalid('note')"
-        />
-        <div class="invalid-feedback">Up to 200 characters.</div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label" for="s-rooms">Therapy rooms</label>
+            <input
+              id="s-rooms"
+              class="form-control"
+              formControlName="rooms"
+              appNumbersOnly
+              [decimals]="0"
+              [class.is-invalid]="invalid('rooms')"
+            />
+            <div class="invalid-feedback">1 to 20.</div>
+            <div class="form-text">In-person sessions that can run at the same time.</div>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label" for="s-note">Note for clients</label>
+            <input
+              id="s-note"
+              class="form-control"
+              formControlName="note"
+              placeholder="e.g. Parking is available on the side street."
+              [class.is-invalid]="invalid('note')"
+            />
+            <div class="invalid-feedback">Up to 200 characters.</div>
+          </div>
+        </div>
       </div>
     </div>
   </admin-card>

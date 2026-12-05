@@ -92,6 +92,28 @@
           [searchable]="false"
         />
       </div>
+      @if (form.controls.role.value === 'Therapist') {
+        <div class="col-12">
+          <label class="form-label" for="u-therapist">
+            Linked therapist
+            <span class="text-danger">*</span>
+          </label>
+          <ng-select
+            labelForId="u-therapist"
+            formControlName="therapistId"
+            [items]="therapists()"
+            bindLabel="label"
+            bindValue="id"
+            [clearable]="false"
+            placeholder="Whose sessions this login can see"
+            [class.is-invalid]="invalid('therapistId')"
+          />
+          @if (invalid('therapistId')) {
+            <div class="invalid-feedback d-block">Choose the therapist this login belongs to.</div>
+          }
+          <div class="form-text">They will only see this therapist's sessions and clients.</div>
+        </div>
+      }
     </div>
   </admin-card>
 
