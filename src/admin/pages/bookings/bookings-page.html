@@ -52,17 +52,17 @@
       (input)="search.set($any($event.target).value)"
     />
     @if (!access.therapistScope()) {
-      <select
-        class="form-select form-select-sm w-auto"
-        aria-label="Filter by therapist"
-        [value]="therapistId()"
-        (change)="therapistId.set($any($event.target).value)"
-      >
-        <option value="">All therapists</option>
-        @for (t of therapists(); track t.id) {
-          <option [value]="t.id">{{ t.name }}</option>
-        }
-      </select>
+      <ng-select
+        class="ng-select-sm"
+        style="min-width: 210px"
+        ariaLabel="Filter by therapist"
+        [items]="therapists()"
+        bindLabel="name"
+        bindValue="id"
+        placeholder="All therapists"
+        [ngModel]="therapistId() || null"
+        (ngModelChange)="therapistId.set($event ?? '')"
+      />
     }
     <button type="button" class="btn btn-sm btn-outline-secondary" (click)="exportCsv()">
       Export CSV

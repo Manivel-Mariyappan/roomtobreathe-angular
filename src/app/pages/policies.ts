@@ -4,6 +4,7 @@ import { BOOKING_POLICY, CONSENT, CONSENT_VERSION, SITE } from '../data/content'
 import { SeoService } from '../core/seo.service';
 import { Icon } from '../shared/icon';
 import { PageHero } from '../shared/sections';
+import { Reveal } from '../shared/reveal';
 
 @Component({
   selector: 'app-booking-policy',
@@ -173,7 +174,7 @@ export class PrivacyPage {
 
 @Component({
   selector: 'app-careers',
-  imports: [Icon, PageHero],
+  imports: [Icon, Reveal, PageHero],
   template: ` <app-page-hero
       [crumbs]="[['Careers', 'careers']]"
       eyebrow="Careers"
@@ -183,7 +184,7 @@ export class PrivacyPage {
     <section class="section">
       <div class="container">
         <div class="row g-5 align-items-start">
-          <div class="col-lg-6">
+          <div class="col-lg-6" appReveal>
             <h2>Who we'd love to hear from</h2>
             <ul class="checklist">
               @for (x of wants; track x) {
@@ -193,7 +194,7 @@ export class PrivacyPage {
               }
             </ul>
           </div>
-          <div class="col-lg-6">
+          <div class="col-lg-6" appReveal>
             <div class="card card-soft">
               <div class="card-body p-4">
                 <h3>How to apply</h3>

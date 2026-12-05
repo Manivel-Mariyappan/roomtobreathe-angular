@@ -1648,6 +1648,63 @@ a {
   height: 20px;
 }
 
+/* ---------- Entrance and page change ---------- */
+/* hero text rises in one line after another when a page opens */
+.hero .col-lg-6:first-child > *,
+.page-hero .container > * {
+  animation: rtb-rise 0.8s var(--rtb-ease) both;
+}
+.hero .col-lg-6:first-child > :nth-child(2),
+.page-hero .container > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.hero .col-lg-6:first-child > :nth-child(3),
+.page-hero .container > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.hero .col-lg-6:first-child > :nth-child(4),
+.page-hero .container > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+.hero .col-lg-6:first-child > :nth-child(n + 5),
+.page-hero .container > :nth-child(n + 5) {
+  animation-delay: 0.32s;
+}
+/* the breathing orb settles in after the words */
+.hero .orb-wrap {
+  animation: rtb-settle 1.2s 0.2s var(--rtb-ease) both;
+}
+@keyframes rtb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rtb-settle {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* soft cross-fade between pages (browsers with view transitions); the header stays put */
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+  animation-timing-function: var(--rtb-ease);
+}
+
 /* ---------- Scroll reveal ---------- */
 .reveal {
   opacity: 0;
@@ -1659,6 +1716,7 @@ a {
 .reveal.in {
   opacity: 1;
   transform: none;
+  transition-delay: var(--reveal-delay, 0s);
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1672,6 +1730,11 @@ a {
   .reveal {
     opacity: 1;
     transform: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 @media print {

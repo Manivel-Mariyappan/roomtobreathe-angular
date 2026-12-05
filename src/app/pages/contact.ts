@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Catalog } from '../core/catalog';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { SITE } from '../data/content';
@@ -16,11 +16,12 @@ import { FormService } from '../core/form.service';
 import { DataStore } from '../core/data-store';
 import { SeoService } from '../core/seo.service';
 import { Icon } from '../shared/icon';
+import { Reveal } from '../shared/reveal';
 import { CrisisBox, PageHero } from '../shared/sections';
 
 @Component({
   selector: 'app-contact',
-  imports: [ReactiveFormsModule, RouterLink, NgSelectComponent, Icon, CrisisBox, PageHero],
+  imports: [ReactiveFormsModule, RouterLink, NgSelectComponent, Icon, Reveal, CrisisBox, PageHero],
   template: ` <app-page-hero
       [crumbs]="[['Contact', 'contact-us']]"
       eyebrow="Get in touch"
@@ -30,7 +31,7 @@ import { CrisisBox, PageHero } from '../shared/sections';
     <section class="section">
       <div class="container">
         <div class="row g-5 align-items-start">
-          <div class="col-lg-7">
+          <div class="col-lg-7" appReveal>
             <div class="card">
               <div class="card-body p-4 p-md-5">
                 <h2 class="h3 mb-4">Send us a message</h2>
@@ -172,7 +173,7 @@ import { CrisisBox, PageHero } from '../shared/sections';
               </div>
             </div>
           </div>
-          <div class="col-lg-5">
+          <div class="col-lg-5" appReveal>
             <ul class="contact-list list-unstyled">
               <li>
                 <span class="icon-tile"><app-icon name="mail" /></span
@@ -281,7 +282,8 @@ export class ContactPage {
     name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     phone: [''],
-    subject: ['', Validators.required],
+    // null rather than '' so the dropdown shows its placeholder
+    subject: new FormControl<string | null>(null, Validators.required),
     message: ['', Validators.required],
     replyBy: ['Email'],
     consent: [false, Validators.requiredTrue],
@@ -308,7 +310,8 @@ export class ContactPage {
       return;
     }
     const v = this.form.getRawValue();
-    const text = `Hello Room to Breathe, I'm ${v.name.trim()}.\n${v.subject}: ${v.message.trim()}`;
+    const subject = v.subject ?? '';
+    const text = `Hello Room to Breathe, I'm ${v.name.trim()}.\n${subject}: ${v.message.trim()}`;
     // open first, while the click still counts, or the browser may block the new tab
     window.open(
       `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`,
@@ -320,7 +323,7 @@ export class ContactPage {
         name: v.name.trim(),
         email: c.email.valid ? v.email.trim() : '',
         phone: v.phone.trim(),
-        subject: v.subject,
+        subject,
         message: v.message.trim(),
         replyBy: 'WhatsApp',
         channel: 'whatsapp',
@@ -351,6 +354,7 @@ export class ContactPage {
     this.status.set('');
     this.isError.set(false);
     const v = this.form.getRawValue();
+    const subject = v.subject ?? '';
     try {
       if (v._gotcha) {
         this.status.set("Thank you. Your message has been sent, and we'll be in touch soon.");
@@ -362,7 +366,7 @@ export class ContactPage {
           name: v.name,
           email: v.email,
           phone: v.phone,
-          subject: v.subject,
+          subject,
           message: v.message,
           replyBy: v.replyBy,
           channel: 'website',
@@ -375,14 +379,14 @@ export class ContactPage {
         name: v.name,
         email: v.email,
         phone: v.phone,
-        subject: v.subject,
+        subject,
         message: v.message,
         reply_by: v.replyBy,
       };
       // mail app only if nothing else could take the message
       const via =
         this.forms.hasEndpoint || !saved
-          ? await this.forms.submit(`Website enquiry: ${v.subject}`, payload)
+          ? await this.forms.submit(`Website enquiry: ${subject}`, payload)
           : 'sent';
       this.status.set(
         via === 'sent'

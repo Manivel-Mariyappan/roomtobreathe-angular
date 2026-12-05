@@ -153,7 +153,8 @@ type State = 'loading' | 'missing' | 'early' | 'given' | 'form' | 'thanks';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FeedbackPage {
-  readonly ref = input('');
+  // the router passes undefined when there's no ?ref= in the link
+  readonly ref = input('', { transform: (v: string | undefined) => v ?? '' });
 
   protected readonly site = SITE;
   protected readonly scale = [1, 2, 3, 4, 5];

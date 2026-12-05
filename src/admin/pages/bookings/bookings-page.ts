@@ -8,7 +8,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { NgbOffcanvas } from '@ng-bootstrap/ng-bootstrap';
 import { AgGridAngular } from 'ag-grid-angular';
 import { ColDef, ICellRendererParams } from 'ag-grid-community';
@@ -37,7 +39,7 @@ type When = 'upcoming' | 'past' | 'all';
 @Component({
   selector: 'app-bookings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AgGridAngular, UiOnlyNote],
+  imports: [AgGridAngular, FormsModule, NgSelectComponent, UiOnlyNote],
   templateUrl: './bookings-page.html',
 })
 export class BookingsPage {

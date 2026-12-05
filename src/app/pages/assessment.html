@@ -138,17 +138,16 @@
                 </div>
                 <div>
                   <label class="form-label" for="a-dur">How long have you felt this way? *</label>
-                  <select
-                    class="form-select"
-                    id="a-dur"
+                  <ng-select
+                    class="rtb-select"
+                    labelForId="a-dur"
                     formControlName="duration"
+                    [items]="durations"
+                    [searchable]="false"
+                    [clearable]="false"
+                    placeholder="Choose one"
                     [class.is-invalid]="invalid('duration')"
-                  >
-                    <option value="">Choose one</option>
-                    @for (d of durations; track d) {
-                      <option [value]="d">{{ d }}</option>
-                    }
-                  </select>
+                  />
                   <div class="invalid-feedback">Please choose one.</div>
                 </div>
               </div>

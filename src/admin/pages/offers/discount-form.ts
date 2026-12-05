@@ -95,15 +95,17 @@ function sensible(g: AbstractControl): ValidationErrors | null {
           <div class="col-md-6">
             <label class="form-label" for="d-type">Discount</label>
             <div class="input-group has-validation">
-              <select
-                id="d-type"
-                class="form-select flex-grow-0 w-auto"
+              <ng-select
+                class="input-group-select"
+                labelForId="d-type"
                 formControlName="type"
-                aria-label="Discount type"
-              >
-                <option value="percent">% off</option>
-                <option value="flat">₹ off</option>
-              </select>
+                ariaLabel="Discount type"
+                [items]="types"
+                bindLabel="label"
+                bindValue="value"
+                [searchable]="false"
+                [clearable]="false"
+              />
               <input
                 id="d-value"
                 class="form-control"
@@ -245,6 +247,10 @@ export class DiscountForm implements OnInit {
 
   discount: DiscountCode | null = null;
 
+  readonly types = [
+    { value: 'percent', label: '% off' },
+    { value: 'flat', label: '₹ off' },
+  ];
   readonly submitted = signal(false);
   readonly services = computed(() => this.store.services());
   readonly form = this.fb.group(

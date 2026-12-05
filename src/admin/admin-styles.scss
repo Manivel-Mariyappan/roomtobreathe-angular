@@ -348,6 +348,26 @@ html.rtb-portal {
     border-color: var(--bs-form-invalid-border-color);
   }
 
+  // compact one for toolbars, next to form-control-sm
+  .ng-select.ng-select-sm .ng-select-container {
+    min-height: 31px;
+    height: 31px;
+    font-size: 0.875rem;
+  }
+
+  // a short picker joined to the input beside it (e.g. "% off | 10")
+  .input-group > .ng-select.input-group-select {
+    width: 105px;
+    flex: 0 0 auto;
+  }
+  .input-group > .ng-select.input-group-select .ng-select-container {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .input-group > .ng-select.input-group-select + .form-control {
+    margin-left: -1px;
+  }
+
   .ng-select.ng-select-multiple .ng-select-container .ng-value-container .ng-value {
     background: #e9f0e8;
     border: 1px solid #b9cdbf;

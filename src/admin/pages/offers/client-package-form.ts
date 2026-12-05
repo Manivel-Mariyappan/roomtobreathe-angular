@@ -168,20 +168,28 @@ import { formatDateTime } from '../../shared/grid';
             <div class="row g-3">
               <div class="col-12">
                 <label class="form-label" for="cp-status">Status</label>
-                <select id="cp-status" class="form-select" formControlName="paymentStatus">
-                  <option value="unpaid">Not paid yet</option>
-                  <option value="paid">Paid</option>
-                  <option value="refunded">Refunded</option>
-                </select>
+                <ng-select
+                  labelForId="cp-status"
+                  formControlName="paymentStatus"
+                  [items]="payStatuses"
+                  bindLabel="label"
+                  bindValue="value"
+                  [searchable]="false"
+                  [clearable]="false"
+                />
               </div>
               @if (form.controls.paymentStatus.value !== 'unpaid') {
                 <div class="col-md-6">
                   <label class="form-label" for="cp-method">Method</label>
-                  <select id="cp-method" class="form-select" formControlName="paymentMethod">
-                    @for (m of methods; track m.value) {
-                      <option [value]="m.value">{{ m.label }}</option>
-                    }
-                  </select>
+                  <ng-select
+                    labelForId="cp-method"
+                    formControlName="paymentMethod"
+                    [items]="methods"
+                    bindLabel="label"
+                    bindValue="value"
+                    [searchable]="false"
+                    [clearable]="false"
+                  />
                 </div>
                 <div class="col-md-6">
                   <label class="form-label" for="cp-ref">Reference</label>
@@ -259,6 +267,11 @@ export class ClientPackageForm implements OnInit {
   readonly fmtTime = fmtTime;
   readonly formatDateTime = formatDateTime;
   readonly methods = PAYMENT_METHODS;
+  readonly payStatuses = [
+    { value: 'unpaid', label: 'Not paid yet' },
+    { value: 'paid', label: 'Paid' },
+    { value: 'refunded', label: 'Refunded' },
+  ];
   readonly submitted = signal(false);
 
   readonly packages = computed(() =>

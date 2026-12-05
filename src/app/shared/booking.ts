@@ -4,12 +4,14 @@ import {
   ElementRef,
   PLATFORM_ID,
   afterNextRender,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BOOKING, CONSENT_VERSION, IN_PERSON, MODE_LABELS, SITE } from '../data/content';
 import { Catalog } from '../core/catalog';
@@ -64,7 +66,7 @@ const PHONE = /^[0-9+()\s-]{8,}$/;
 // is saved as awaiting payment and the client gets the payment link / UPI id instead.
 @Component({
   selector: 'app-booking',
-  imports: [ReactiveFormsModule, RouterLink, Icon],
+  imports: [ReactiveFormsModule, RouterLink, NgSelectComponent, Icon],
   templateUrl: './booking.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -73,6 +75,17 @@ export class BookingWizard {
   protected readonly services = this.catalog.services;
   protected readonly inPerson = this.catalog.inPerson;
   protected readonly catalogOffersInPerson = this.catalog.offersInPerson;
+  protected readonly firstOptions = ['Yes, my first session', 'No, I am a returning client'];
+  protected readonly therapistOptions = computed(() => [
+    { id: '', label: 'No preference (first available)' },
+    ...this.team().map((t) => ({ id: t.id, label: `${t.name} · ${t.role}` })),
+  ]);
+  // built in code so the comma and full stop sit right after the words
+  protected readonly formatNote = computed(() =>
+    this.catalogOffersInPerson()
+      ? `Sessions are online by video, or in person in ${this.inPerson().location}.`
+      : 'Sessions are online by video.',
+  );
   protected readonly modeLabels = MODE_LABELS;
   protected readonly site = SITE;
   protected readonly fmtDate = fmtDate;

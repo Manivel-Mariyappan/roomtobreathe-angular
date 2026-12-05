@@ -127,13 +127,7 @@
           @case (0) {
             <div class="wizard-step">
               <h2 tabindex="-1">Choose your session</h2>
-              <p>
-                Sessions are online by video
-                @if (catalogOffersInPerson()) {
-                  , or in person in {{ inPerson().location }}
-                }
-                . You choose the format on the next step.
-              </p>
+              <p>{{ formatNote() }} You choose the format on the next step.</p>
               <fieldset>
                 <legend class="visually-hidden">Service</legend>
                 <div class="row g-3">
@@ -200,17 +194,17 @@
                 </fieldset>
                 <div class="col-md-7">
                   <label class="form-label" for="b-therapist">Therapist</label>
-                  <select
-                    class="form-select"
-                    id="b-therapist"
+                  <ng-select
+                    class="rtb-select"
+                    labelForId="b-therapist"
                     formControlName="therapist"
+                    [items]="therapistOptions()"
+                    bindLabel="label"
+                    bindValue="id"
+                    [clearable]="false"
+                    notFoundText="No therapist by that name"
                     (change)="onChoiceChanged()"
-                  >
-                    <option value="">No preference (first available)</option>
-                    @for (t of team(); track t.id) {
-                      <option [value]="t.id">{{ t.name }} · {{ t.role }}</option>
-                    }
-                  </select>
+                  />
                 </div>
               </div>
               @if (error()) {
@@ -437,10 +431,14 @@
                   <label class="form-label" for="b-first">
                     Is this your first session with us?
                   </label>
-                  <select class="form-select" id="b-first" formControlName="firstSession">
-                    <option>Yes, my first session</option>
-                    <option>No, I am a returning client</option>
-                  </select>
+                  <ng-select
+                    class="rtb-select"
+                    labelForId="b-first"
+                    formControlName="firstSession"
+                    [items]="firstOptions"
+                    [searchable]="false"
+                    [clearable]="false"
+                  />
                 </div>
               </div>
               <fieldset>

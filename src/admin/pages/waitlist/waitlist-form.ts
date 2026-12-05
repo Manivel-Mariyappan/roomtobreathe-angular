@@ -229,11 +229,15 @@ export const WAIT_STATUS: Record<WaitStatus, { label: string; color: string }> =
           </admin-card>
           @if (entry) {
             <admin-card heading="Status" icon="⚑">
-              <select class="form-select" formControlName="status" aria-label="Status">
-                @for (s of statuses; track s.id) {
-                  <option [value]="s.id">{{ s.label }}</option>
-                }
-              </select>
+              <ng-select
+                formControlName="status"
+                ariaLabel="Status"
+                [items]="statuses"
+                bindLabel="label"
+                bindValue="id"
+                [searchable]="false"
+                [clearable]="false"
+              />
               <div card-footer>
                 Added {{ formatDateTime(entry.createdAt) }} via
                 {{ entry.source === 'website' ? 'the website' : 'admin' }}

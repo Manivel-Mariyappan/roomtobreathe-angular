@@ -16,6 +16,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { CONCERNS } from '../data/content';
 import { FormService } from '../core/form.service';
 import { SeoService } from '../core/seo.service';
@@ -32,7 +33,7 @@ const STRESS = ['', 'Very low', 'Low', 'Moderate', 'High', 'Extremely high'];
 
 @Component({
   selector: 'app-assessment',
-  imports: [ReactiveFormsModule, RouterLink, Icon, CrisisBox, PageHero],
+  imports: [ReactiveFormsModule, RouterLink, NgSelectComponent, Icon, CrisisBox, PageHero],
   templateUrl: './assessment.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -84,7 +85,8 @@ export class AssessmentPage {
       this.concernNames.map(() => new FormControl(false, { nonNullable: true })),
     ),
     whatBringsYou: ['', Validators.required],
-    duration: ['', Validators.required],
+    // null rather than '' so the dropdown shows its placeholder
+    duration: new FormControl<string | null>(null, Validators.required),
     stressLevel: [3],
     dailyImpact: [''],
     previousTherapy: [''],

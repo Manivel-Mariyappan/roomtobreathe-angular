@@ -16,6 +16,9 @@ export class Reveal {
       const r = el.getBoundingClientRect();
       if (r.top < innerHeight) return; // already on screen: no animation, no flash
       el.classList.add('reveal');
+      // cards side by side come in left to right instead of all at once
+      const step = Math.min(3, Math.round((r.left / innerWidth) * 4));
+      if (step > 0) el.style.setProperty('--reveal-delay', `${step * 0.09}s`);
       const io = new IntersectionObserver(
         ([e]) => {
           if (e.isIntersecting) {
