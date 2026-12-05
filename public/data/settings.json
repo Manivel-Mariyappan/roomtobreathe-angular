@@ -16,9 +16,9 @@
     }
   ],
   "inPerson": {
-    "location": "Chennai",
-    "address": "",
-    "mapUrl": "",
+    "location": "Anna Nagar, Chennai",
+    "address": "No. 14, 3rd Avenue, Anna Nagar East, Chennai 600102",
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=3rd+Avenue+Anna+Nagar+East+Chennai+600102",
     "note": "The full address is shared with your booking confirmation.",
     "rooms": 1
   },

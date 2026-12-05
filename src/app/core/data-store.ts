@@ -73,7 +73,10 @@ function upgrade(d: StoreData): StoreData {
   if (oldWeekly && !Array.isArray(d.therapists))
     therapists = therapists.map((t, i) => (i === 0 ? { ...t, weekly: oldWeekly } : t));
   delete settings.availability.weekly;
-  settings.inPerson = { ...IN_PERSON, ...settings.inPerson };
+  const place = { ...IN_PERSON, ...settings.inPerson };
+  // nothing entered yet: use the default practice details
+  if (!place.address) Object.assign(place, IN_PERSON, { rooms: place.rooms });
+  settings.inPerson = place;
   settings.availability.bufferMinutes ??= 15;
   const lead = therapists[0]?.id ?? '';
   return {
@@ -124,7 +127,8 @@ export class LocalJsonStore extends DataStore {
       const canSignIn =
         Array.isArray(saved.users) && saved.users.some((u) => u.active && u.role === 'Owner');
       if (!canSignIn) saved.users = mergeUsers(saved.users ?? [], await this.seedUsers());
-      this.data.set(saved.version === VERSION ? saved : upgrade(saved));
+      // upgrade() is safe to repeat, so new defaults reach browsers with saved data too
+      this.data.set(upgrade(saved));
       this.persist();
       return;
     }

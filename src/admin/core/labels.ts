@@ -45,3 +45,13 @@ export const tenDigits = (phone: string) => {
   const d = (phone || '').replace(/\D/g, '');
   return d.length > 10 ? d.slice(-10) : d;
 };
+
+export const CHANNELS = [
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'phone', label: 'Phone call' },
+  { id: 'website', label: 'Website form' },
+  { id: 'email', label: 'Email' },
+  { id: 'walk_in', label: 'Walk-in' },
+  { id: 'instagram', label: 'Instagram' },
+] as const;
+export const channelName = (id = 'website') => CHANNELS.find((c) => c.id === id)?.label ?? id;

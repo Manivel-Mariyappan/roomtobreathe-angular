@@ -54,7 +54,9 @@ import { inr } from '../shared/util';
             fragment="book"
             >Book now · {{ inr(s.price) }} <app-icon name="arrow"
           /></a>
-          <a class="btn btn-outline-primary" [href]="'mailto:' + site.email">Ask a question</a>
+          <a class="btn btn-outline-primary" [href]="waAsk()" target="_blank" rel="noopener"
+            ><app-icon name="whatsapp" /> Ask on WhatsApp</a
+          >
         </div>
       </app-page-hero>
       <section class="section">
@@ -204,6 +206,13 @@ export class ServicePage {
     this.catalog.services().filter((o) => o.slug !== this.slug()),
   );
   protected readonly team = computed(() => this.catalog.therapistsFor(this.slug()));
+  protected readonly waAsk = computed(
+    () =>
+      `https://wa.me/${SITE.whatsapp}?text=` +
+      encodeURIComponent(
+        `Hello Room to Breathe, I have a question about ${this.s()?.name ?? 'your services'}.`,
+      ),
+  );
   protected readonly policy = BOOKING_POLICY.map((p) => ({ q: p.title, a: [p.text] }));
   protected readonly site = SITE;
   protected readonly inr = inr;

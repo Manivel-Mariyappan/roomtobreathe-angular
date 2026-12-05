@@ -17,6 +17,9 @@ export class Footer {
   protected readonly year = new Date().getFullYear();
   protected readonly socials = Object.entries(SITE.social).filter(([, url]) => !!url);
   protected readonly phoneHref = 'tel:' + SITE.phone.replace(/\s/g, '');
+  protected readonly waHref =
+    `https://wa.me/${SITE.whatsapp}?text=` +
+    encodeURIComponent("Hello Room to Breathe, I'd like to know more about booking a session.");
   protected readonly showFloat = signal(false);
   @HostListener('window:scroll')
   onScroll() {

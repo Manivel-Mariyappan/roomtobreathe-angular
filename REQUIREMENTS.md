@@ -176,8 +176,10 @@ The front end already talks to one `DataStore` interface (`src/app/core/data-sto
 
 ## 9. Content and launch checklist (needs client input)
 
-- [ ] Therapist name, photo, qualifications and RCI number (`THERAPIST` in `src/app/data/content.ts`)
-- [ ] Phone and WhatsApp number, social links, real session hours
+- [ ] Therapist names, photos, qualifications and RCI numbers (Admin → Therapists; seeds in `THERAPISTS` in `src/app/data/content.ts`)
+- [x] Phone and WhatsApp number: +91 97869 95053
+- [ ] Real clinic address and map link. The Anna Nagar address in `IN_PERSON` and `settings.json` is a placeholder (Admin → Settings → In-person sessions)
+- [ ] Social links, real session hours
 - [ ] Real weekly availability (Admin → Availability, then export to `public/data/settings.json`)
 - [ ] Razorpay test key now; live keys after Phase 2
 - [ ] UPI ID and/or Razorpay payment links per service (fallback payment)

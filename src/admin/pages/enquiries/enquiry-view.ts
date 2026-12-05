@@ -19,7 +19,7 @@ import { addDays, fmtDate, todayIST } from '../../../app/core/availability';
 import { AdminNote, Enquiry, EnquiryStatus } from '../../../app/data/models';
 import { AdminAuthService } from '../../core/admin-auth.service';
 import { AdminAlerts } from '../../core/alerts.service';
-import { ENQUIRY_STATUS } from '../../core/labels';
+import { ENQUIRY_STATUS, channelName } from '../../core/labels';
 import { fromStruct, toStruct } from '../../core/ngb-dates';
 import { AdminCard } from '../../shared/admin-card';
 import { ClientHistory } from '../../shared/client-history';
@@ -109,26 +109,32 @@ const FOLLOW_UP_IN = [
             <dl class="row mb-0 small">
               <dt class="col-4 text-body-secondary fw-normal">Name</dt>
               <dd class="col-8">{{ enquiry.name }}</dd>
-              <dt class="col-4 text-body-secondary fw-normal">Email</dt>
-              <dd class="col-8">
-                <a [href]="'mailto:' + enquiry.email">{{ enquiry.email }}</a>
-              </dd>
+              @if (enquiry.email) {
+                <dt class="col-4 text-body-secondary fw-normal">Email</dt>
+                <dd class="col-8">
+                  <a [href]="'mailto:' + enquiry.email">{{ enquiry.email }}</a>
+                </dd>
+              }
               @if (enquiry.phone) {
                 <dt class="col-4 text-body-secondary fw-normal">Phone</dt>
                 <dd class="col-8">
                   <a [href]="'tel:' + enquiry.phone">{{ enquiry.phone }}</a>
                 </dd>
               }
+              <dt class="col-4 text-body-secondary fw-normal">Came in via</dt>
+              <dd class="col-8">{{ via() }}</dd>
               <dt class="col-4 text-body-secondary fw-normal">Prefers</dt>
               <dd class="col-8 mb-0">{{ enquiry.replyBy }}</dd>
             </dl>
             <div card-footer class="d-flex flex-wrap gap-2">
-              <a
-                class="btn btn-sm btn-primary"
-                [href]="reply()"
-                (click)="form.controls.status.setValue('replied')"
-                >Reply by email</a
-              >
+              @if (enquiry.email) {
+                <a
+                  class="btn btn-sm btn-primary"
+                  [href]="reply()"
+                  (click)="form.controls.status.setValue('replied')"
+                  >Reply by email</a
+                >
+              }
               @if (enquiry.phone) {
                 <a
                   class="btn btn-sm btn-outline-success"
@@ -266,6 +272,10 @@ export class EnquiryView implements OnInit {
 
   followUpIn(days: number): void {
     this.form.controls.followUp.setValue(toStruct(addDays(todayIST(), days)));
+  }
+
+  via(): string {
+    return channelName(this.enquiry.channel || 'website');
   }
 
   reply(): string {

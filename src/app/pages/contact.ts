@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import { Catalog } from '../core/catalog';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SITE } from '../data/content';
@@ -103,7 +112,7 @@ import { CrisisBox, PageHero } from '../shared/sections';
                   <fieldset>
                     <legend class="form-label">Preferred way to reply</legend>
                     <div class="choices">
-                      @for (r of ['Email', 'Phone']; track r) {
+                      @for (r of ['Email', 'Phone', 'WhatsApp']; track r) {
                         <label class="choice"
                           ><input type="radio" formControlName="replyBy" [value]="r" /><span>{{
                             r
@@ -127,11 +136,28 @@ import { CrisisBox, PageHero } from '../shared/sections';
                     >
                     <div class="invalid-feedback">Please confirm to continue.</div>
                   </div>
-                  <div>
+                  <div class="d-flex flex-wrap align-items-center gap-2">
                     <button class="btn btn-accent" type="submit" [disabled]="sending()">
                       {{ sending() ? 'Sending…' : 'Send message' }} <app-icon name="arrow" />
                     </button>
+                    @if (site.whatsapp) {
+                      <span class="small text-muted-rtb px-1">or</span>
+                      <button
+                        class="btn btn-whatsapp"
+                        type="button"
+                        (click)="sendWhatsApp()"
+                        [disabled]="sending()"
+                      >
+                        <app-icon name="whatsapp" /> Send on WhatsApp
+                      </button>
+                    }
                   </div>
+                  @if (site.whatsapp) {
+                    <p class="small text-muted-rtb mb-0">
+                      WhatsApp opens with your message ready to send. Email is optional for
+                      WhatsApp.
+                    </p>
+                  }
                   @if (status()) {
                     <div
                       class="form-status"
@@ -183,11 +209,32 @@ import { CrisisBox, PageHero } from '../shared/sections';
               <li>
                 <span class="icon-tile"><app-icon name="pin" /></span
                 ><span
-                  ><strong>Based in</strong>{{ site.city }}, {{ site.country }}. All sessions are
-                  online.</span
-                >
+                  ><strong>Visit us</strong>{{ place().address || place().location }}.
+                  @if (catalog.offersInPerson()) {
+                    In-person sessions by appointment; online sessions from anywhere.
+                  } @else {
+                    All sessions are online.
+                  }
+                </span>
               </li>
             </ul>
+            @if (mapEmbed(); as src) {
+              <div class="map-card mb-4">
+                <iframe
+                  [src]="src"
+                  title="Map showing the Room to Breathe practice"
+                  loading="lazy"
+                  referrerpolicy="no-referrer-when-downgrade"
+                ></iframe>
+                <a
+                  class="btn btn-outline-primary btn-sm"
+                  [href]="place().mapUrl || mapSearch()"
+                  target="_blank"
+                  rel="noopener"
+                  ><app-icon name="pin" /> Get directions</a
+                >
+              </div>
+            }
             <app-crisis-box />
             <p class="text-muted-rtb mt-3">
               Looking for quick answers? Visit our <a routerLink="/faq">FAQ</a>.
@@ -200,6 +247,23 @@ import { CrisisBox, PageHero } from '../shared/sections';
 })
 export class ContactPage {
   protected readonly site = SITE;
+  protected readonly catalog = inject(Catalog);
+  protected readonly place = this.catalog.inPerson;
+  private readonly sanitizer = inject(DomSanitizer);
+  protected readonly mapSearch = computed(
+    () =>
+      'https://www.google.com/maps/search/?api=1&query=' +
+      encodeURIComponent(this.place().address || this.place().location),
+  );
+  // Google's keyless embed; the address is our own text, so it's safe to trust as a URL
+  protected readonly mapEmbed = computed(() => {
+    const q = this.place().address || this.place().location;
+    return q
+      ? this.sanitizer.bypassSecurityTrustResourceUrl(
+          `https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed`,
+        )
+      : null;
+  });
   protected readonly subjects = [
     'Booking a first session',
     'Question about services or fees',
@@ -231,8 +295,44 @@ export class ContactPage {
       title: 'Contact Us',
       crumbs: [['Contact', 'contact-us/']],
       description:
-        'Contact Room to Breathe, an online therapy practice in Chennai. Ask a question, book a first session or get help choosing the right support.',
+        'Contact Room to Breathe, a therapy practice in Anna Nagar, Chennai, online and in person. Call or WhatsApp 97869 95053, ask a question or book a first session.',
     });
+  }
+
+  // WhatsApp needs a name and a message; email is optional there
+  protected async sendWhatsApp() {
+    const c = this.form.controls;
+    const need = [c.name, c.subject, c.message, c.consent];
+    need.forEach((x) => x.markAsTouched());
+    if (need.some((x) => x.invalid)) {
+      (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.is-invalid')?.focus();
+      return;
+    }
+    const v = this.form.getRawValue();
+    const text = `Hello Room to Breathe, I'm ${v.name.trim()}.\n${v.subject}: ${v.message.trim()}`;
+    // open first, while the click still counts, or the browser may block the new tab
+    window.open(
+      `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener',
+    );
+    try {
+      await this.store.createEnquiry({
+        name: v.name.trim(),
+        email: c.email.valid ? v.email.trim() : '',
+        phone: v.phone.trim(),
+        subject: v.subject,
+        message: v.message.trim(),
+        replyBy: 'WhatsApp',
+        channel: 'whatsapp',
+      });
+    } catch {
+      /* the WhatsApp message itself still reaches us */
+    }
+    this.isError.set(false);
+    this.status.set(
+      'WhatsApp has opened with your message. Please press send there so it reaches us.',
+    );
   }
 
   protected bad(n: keyof typeof this.form.controls) {
@@ -266,6 +366,7 @@ export class ContactPage {
           subject: v.subject,
           message: v.message,
           replyBy: v.replyBy,
+          channel: 'website',
         });
         saved = true;
       } catch {

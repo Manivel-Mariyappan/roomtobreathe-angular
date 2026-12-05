@@ -89,20 +89,25 @@
     </div>
   </div>
 </footer>
+<a
+  class="float-cta"
+  [class.visible]="showFloat()"
+  [class.with-wa]="!!site.whatsapp"
+  routerLink="/book-online"
+  fragment="book"
+>
+  <app-icon name="calendar" />
+  Book a session
+</a>
 @if (site.whatsapp) {
   <a
-    class="float-cta"
-    [class.visible]="showFloat()"
-    [href]="'https://wa.me/' + site.whatsapp"
+    class="float-wa"
+    [href]="waHref"
     target="_blank"
     rel="noopener"
+    aria-label="Chat with us on WhatsApp"
+    title="Chat with us on WhatsApp"
   >
     <app-icon name="whatsapp" />
-    Chat with us
-  </a>
-} @else {
-  <a class="float-cta" [class.visible]="showFloat()" routerLink="/book-online" fragment="book">
-    <app-icon name="calendar" />
-    Book a session
   </a>
 }

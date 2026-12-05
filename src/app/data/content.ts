@@ -17,8 +17,8 @@ export const SITE: Site = {
   tagline: 'A safe space to pause, heal and grow.',
   url: 'https://www.roomtobreathe.in',
   email: 'roomtobreathe.connect@gmail.com',
-  phone: '',
-  whatsapp: '',
+  phone: '+91 97869 95053',
+  whatsapp: '919786995053', // country code + number, no spaces, for wa.me links
   city: 'Chennai',
   region: 'Tamil Nadu',
   country: 'India',
@@ -103,10 +103,12 @@ export const THERAPISTS: Therapist[] = [
   },
 ];
 
+// TODO: placeholder address until the practice confirms the real one (REQUIREMENTS.md §9)
 export const IN_PERSON: InPersonInfo = {
-  location: 'Chennai',
-  address: '',
-  mapUrl: '',
+  location: 'Anna Nagar, Chennai',
+  address: 'No. 14, 3rd Avenue, Anna Nagar East, Chennai 600102',
+  mapUrl:
+    'https://www.google.com/maps/search/?api=1&query=3rd+Avenue+Anna+Nagar+East+Chennai+600102',
   note: 'The full address is shared with your booking confirmation.',
   rooms: 1,
 };

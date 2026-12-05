@@ -15,7 +15,8 @@ import { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { DataStore } from '../../../app/core/data-store';
 import { todayIST } from '../../../app/core/availability';
 import { Enquiry, EnquiryStatus } from '../../../app/data/models';
-import { ENQUIRY_STATUS } from '../../core/labels';
+import { ENQUIRY_STATUS, channelName } from '../../core/labels';
+import { EnquiryAdd } from './enquiry-add';
 import {
   adminGridTheme,
   badge,
@@ -64,6 +65,9 @@ import { EnquiryView } from './enquiry-view';
           aria-label="Search enquiries"
           (input)="search.set($any($event.target).value)"
         />
+        <button type="button" class="btn btn-sm btn-primary ms-auto" (click)="add()">
+          + Add enquiry
+        </button>
       </div>
       <ag-grid-angular
         style="display: block; height: calc(100vh - 300px); min-height: 360px"
@@ -141,6 +145,12 @@ export class EnquiriesPage {
       cellRenderer: (p: ICellRendererParams<Enquiry>) =>
         p.data ? nameWithInitial(p.data.name) : '',
     },
+    {
+      headerName: 'Via',
+      field: 'channel',
+      width: 120,
+      valueFormatter: (p) => channelName((p.value as string) || 'website'),
+    },
     { headerName: 'Subject', field: 'subject', flex: 1.2, minWidth: 200 },
     { headerName: 'Message', field: 'message', flex: 1.5, minWidth: 220, tooltipField: 'message' },
     { headerName: 'Email', field: 'email', width: 210 },
@@ -179,6 +189,17 @@ export class EnquiriesPage {
       ]),
     },
   ];
+
+  // WhatsApp messages, calls and walk-ins that didn't come through the website
+  add(): void {
+    const ref = this.offcanvas.open(EnquiryAdd, {
+      position: 'end',
+      panelClass: 'rtb-offcanvas-lg',
+      backdrop: 'static',
+      ariaLabelledBy: 'enquiry-add-title',
+    });
+    void ref.result.then((e: Enquiry) => e && this.open(e)).catch(() => undefined);
+  }
 
   open(enquiry: Enquiry): void {
     const ref = this.offcanvas.open(EnquiryView, {

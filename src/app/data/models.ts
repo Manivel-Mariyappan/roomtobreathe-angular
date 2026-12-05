@@ -135,6 +135,7 @@ export interface BookingRecord {
   source: 'website' | 'admin';
   demo?: boolean;
 }
+export type EnquiryChannel = 'website' | 'whatsapp' | 'phone' | 'email' | 'walk_in' | 'instagram';
 export type EnquiryStatus = 'new' | 'replied' | 'archived';
 export interface Enquiry {
   id: string;
@@ -145,6 +146,7 @@ export interface Enquiry {
   subject: string;
   message: string;
   replyBy: string;
+  channel?: EnquiryChannel; // missing on older records, which all came from the website
   status: EnquiryStatus;
   comments?: AdminNote[];
   followUp?: string; // YYYY-MM-DD, empty when nothing is planned
