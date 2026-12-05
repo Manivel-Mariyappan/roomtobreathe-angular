@@ -18,7 +18,7 @@ export class Header {
   protected readonly inr = inr;
   protected readonly fee = fee;
   protected readonly menuOpen = signal(false);
-  protected readonly openDropdown = signal<'services' | 'concerns' | null>(null);
+  protected readonly openDropdown = signal<'services' | 'concerns' | 'resources' | null>(null);
   protected readonly scrolled = signal(false);
   private closeTimer?: ReturnType<typeof setTimeout>;
 
@@ -42,10 +42,10 @@ export class Header {
     this.menuOpen.set(false);
   }
 
-  protected toggle(name: 'services' | 'concerns') {
+  protected toggle(name: 'services' | 'concerns' | 'resources') {
     this.openDropdown.update((cur) => (cur === name ? null : name));
   }
-  protected hoverOpen(name: 'services' | 'concerns') {
+  protected hoverOpen(name: 'services' | 'concerns' | 'resources') {
     if (window.matchMedia('(hover: hover) and (min-width: 1200px)').matches) {
       clearTimeout(this.closeTimer);
       this.openDropdown.set(name);

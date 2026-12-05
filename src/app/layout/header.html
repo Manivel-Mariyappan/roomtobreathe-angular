@@ -126,13 +126,49 @@
           <li class="nav-item">
             <a class="nav-link" routerLink="/about-us" routerLinkActive="active">About</a>
           </li>
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/blogs-resources" routerLinkActive="active">
+          <li
+            class="nav-item dropdown"
+            (mouseenter)="hoverOpen('resources')"
+            (mouseleave)="hoverClose()"
+          >
+            <button
+              class="nav-link"
+              type="button"
+              [class.show]="openDropdown() === 'resources'"
+              (click)="toggle('resources')"
+              [attr.aria-expanded]="openDropdown() === 'resources'"
+              aria-controls="dd-resources"
+            >
               Resources
-            </a>
-          </li>
-          <li class="nav-item d-xl-none">
-            <a class="nav-link" routerLink="/faq" routerLinkActive="active">FAQ</a>
+              <app-icon name="chevron" />
+            </button>
+            <div
+              class="dropdown-menu"
+              id="dd-resources"
+              [class.show]="openDropdown() === 'resources'"
+            >
+              <a class="dropdown-item" routerLink="/blogs-resources">
+                <span class="dd-icon"><app-icon name="book" /></span>
+                <span>
+                  <strong>Articles &amp; resources</strong>
+                  <span class="dd-sub">Reading, helplines, guides</span>
+                </span>
+              </a>
+              <a class="dropdown-item" routerLink="/self-help-worksheets">
+                <span class="dd-icon"><app-icon name="leaf" /></span>
+                <span>
+                  <strong>Self-help worksheets</strong>
+                  <span class="dd-sub">Free to print or save as PDF</span>
+                </span>
+              </a>
+              <a class="dropdown-item" routerLink="/faq">
+                <span class="dd-icon"><app-icon name="message" /></span>
+                <span>
+                  <strong>FAQ</strong>
+                  <span class="dd-sub">Fees, sessions, privacy</span>
+                </span>
+              </a>
+            </div>
           </li>
           <li class="nav-item">
             <a class="nav-link" routerLink="/contact-us" routerLinkActive="active">Contact</a>
