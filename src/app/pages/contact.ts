@@ -10,6 +10,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { Catalog } from '../core/catalog';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { SITE } from '../data/content';
 import { FormService } from '../core/form.service';
 import { DataStore } from '../core/data-store';
@@ -19,7 +20,7 @@ import { CrisisBox, PageHero } from '../shared/sections';
 
 @Component({
   selector: 'app-contact',
-  imports: [ReactiveFormsModule, RouterLink, Icon, CrisisBox, PageHero],
+  imports: [ReactiveFormsModule, RouterLink, NgSelectComponent, Icon, CrisisBox, PageHero],
   template: ` <app-page-hero
       [crumbs]="[['Contact', 'contact-us']]"
       eyebrow="Get in touch"
@@ -82,18 +83,16 @@ import { CrisisBox, PageHero } from '../shared/sections';
                     </div>
                     <div class="col-md-6">
                       <label class="form-label" for="c-subject">Subject *</label>
-                      <select
-                        class="form-select"
-                        id="c-subject"
+                      <ng-select
+                        class="rtb-select"
+                        labelForId="c-subject"
                         formControlName="subject"
-                        name="subject"
+                        [items]="subjects"
+                        [clearable]="false"
+                        placeholder="Choose a topic"
+                        notFoundText="No matching topic"
                         [class.is-invalid]="bad('subject')"
-                      >
-                        <option value="">Choose a topic</option>
-                        @for (s of subjects; track s) {
-                          <option>{{ s }}</option>
-                        }
-                      </select>
+                      />
                       <div class="invalid-feedback">Please choose a subject.</div>
                     </div>
                   </div>

@@ -1912,3 +1912,105 @@ a {
   outline: 3px solid var(--rtb-clay-500);
   outline-offset: 2px;
 }
+
+/* Searchable dropdown (ng-select) on the public forms. The admin has its own theme. */
+.ng-select.rtb-select .ng-select-container {
+  min-height: calc(1.5em + 1.7rem + 3px);
+  padding-right: 0.6rem;
+  align-items: center;
+  background: #fff;
+  border: 1.5px solid var(--rtb-cream-200);
+  border-radius: 0.85rem;
+  color: var(--rtb-ink);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.ng-select.rtb-select.ng-select-focused > .ng-select-container {
+  border-color: var(--rtb-green-800);
+  box-shadow: 0 0 0 4px rgba(11, 79, 61, 0.12);
+}
+.ng-select.rtb-select.ng-select-opened > .ng-select-container {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.ng-select.rtb-select.is-invalid > .ng-select-container {
+  border-color: var(--bs-form-invalid-border-color);
+}
+.ng-select.rtb-select.is-invalid ~ .invalid-feedback {
+  display: block;
+}
+.ng-select.rtb-select .ng-placeholder {
+  color: var(--rtb-muted);
+}
+.ng-select.rtb-select .ng-select-container .ng-value-container {
+  min-width: 0;
+  padding-left: 1rem;
+}
+.ng-select.rtb-select .ng-has-value .ng-placeholder {
+  display: none;
+}
+.ng-select.rtb-select .ng-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ng-select.rtb-select.ng-select-single .ng-select-container .ng-value-container .ng-input {
+  top: 50%;
+  left: 0;
+  padding: 0 2.5rem 0 1rem;
+  transform: translateY(-50%);
+}
+.ng-select.rtb-select .ng-value-container .ng-input > input {
+  color: var(--rtb-ink);
+}
+.ng-select.rtb-select .ng-arrow-wrapper {
+  width: 1.6rem;
+}
+.ng-select.rtb-select .ng-arrow {
+  border-style: solid;
+  border-color: var(--rtb-green-800) transparent transparent;
+  border-width: 6px 5px 0;
+}
+.ng-select.rtb-select.ng-select-opened .ng-arrow {
+  border-color: transparent transparent var(--rtb-green-800);
+  border-width: 0 5px 6px;
+}
+.ng-select.rtb-select .ng-dropdown-panel {
+  background: #fff;
+  border: 1.5px solid var(--rtb-green-800);
+  border-top-color: var(--rtb-cream-200);
+  border-radius: 0 0 0.85rem 0.85rem;
+  box-shadow: var(--rtb-shadow);
+  left: 0;
+  margin-top: -1.5px;
+  overflow: hidden;
+}
+.ng-select.rtb-select .ng-dropdown-panel.ng-select-top {
+  border-radius: 0.85rem 0.85rem 0 0;
+  margin-bottom: -1.5px;
+}
+.ng-select.rtb-select .ng-dropdown-panel .ng-option {
+  padding: 0.6rem 1rem;
+  color: var(--rtb-ink);
+}
+.ng-select.rtb-select .ng-dropdown-panel .ng-option.ng-option-marked {
+  background: var(--rtb-sage-100);
+}
+.ng-select.rtb-select .ng-dropdown-panel .ng-option.ng-option-selected {
+  background: var(--rtb-green-800);
+  color: #fff;
+  font-weight: 600;
+}
+.ng-select.rtb-select .ng-dropdown-panel .ng-option.ng-option-disabled {
+  color: var(--rtb-muted);
+}
+
+/* g-5 gutters are wider than the container padding on phones, which made pages scroll sideways */
+@media (max-width: 575.98px) {
+  .row.g-5,
+  .row.gx-5 {
+    --bs-gutter-x: 1.5rem;
+  }
+}
