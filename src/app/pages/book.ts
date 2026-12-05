@@ -7,7 +7,7 @@ import { BookingWizard } from '../shared/booking';
 import { Icon } from '../shared/icon';
 import { Reveal } from '../shared/reveal';
 import { CrisisBox, CtaBand, FaqList, PageHero } from '../shared/sections';
-import { inr } from '../shared/util';
+import { fee, inr } from '../shared/util';
 
 @Component({
   selector: 'app-book',
@@ -59,10 +59,23 @@ import { inr } from '../shared/util';
             </table>
           </div>
         </div>
-        <p class="text-muted-rtb mt-4 mb-0">
+        <p class="text-muted-rtb mt-4">
           Not sure which to choose? <a routerLink="/take-an-assessment">Take the assessment</a> for
           a suggested starting point, or <a routerLink="/contact-us">ask us</a>.
         </p>
+        <div class="card card-soft" appReveal>
+          <div class="card-body p-4">
+            <h3 class="h5">Reduced fees</h3>
+            <p class="mb-0">
+              Cost shouldn't stop anyone from getting support. We keep a limited number of
+              reduced-fee places for students, people between jobs, senior citizens and anyone
+              facing financial difficulty.
+              <a routerLink="/contact-us" [queryParams]="{ topic: 'Reduced fee (concession)' }"
+                >Ask us in confidence</a
+              >.
+            </p>
+          </div>
+        </div>
       </div>
     </section>
     <section class="section">
@@ -99,7 +112,7 @@ export class BookPage {
     return [
       ['In short', ...list.map((s) => s.short)],
       ['Length', ...list.map((s) => `${s.minutes} minutes`)],
-      ['Fee', ...list.map((s) => inr(s.price))],
+      ['Fee', ...list.map((s) => fee(s.price))],
       ['Format', ...list.map((s) => s.modes.map((m) => MODE_LABELS[m]).join(' or '))],
       [
         'Therapists',

@@ -1,14 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { SeoService } from '../core/seo.service';
 import { Breathing } from '../shared/breathing';
 import { Icon } from '../shared/icon';
 import { Reveal } from '../shared/reveal';
 import { CtaBand, PageHero } from '../shared/sections';
-import { signal } from '@angular/core';
 
 @Component({
   selector: 'app-resources',
-  imports: [Breathing, Icon, Reveal, CtaBand, PageHero],
+  imports: [RouterLink, Breathing, Icon, Reveal, CtaBand, PageHero],
   template: ` <app-page-hero
       [crumbs]="[['Resources', 'blogs-resources']]"
       eyebrow="Blogs & resources"
@@ -49,6 +49,27 @@ import { signal } from '@angular/core';
             </p>
           </div>
         </div>
+      </div>
+    </section>
+    <section class="section pt-0">
+      <div class="container narrow">
+        <a
+          class="card card-link-hover text-decoration-none"
+          routerLink="/self-help-worksheets"
+          appReveal
+        >
+          <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
+            <div class="icon-tile m-0"><app-icon name="book" /></div>
+            <div class="flex-grow-1">
+              <h2 class="h5 mb-1">Free self-help worksheets</h2>
+              <p class="mb-0 small">
+                A thought record, a mood and sleep tracker, a grounding card and a personal safety
+                plan. Print them or save as PDF.
+              </p>
+            </div>
+            <span class="link-arrow">Open <app-icon name="arrow" /></span>
+          </div>
+        </a>
       </div>
     </section>
     <section class="section bg-cream">

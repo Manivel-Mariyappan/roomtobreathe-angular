@@ -11,7 +11,7 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { NgSelectComponent } from '@ng-select/ng-select';
+import { NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-select';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BOOKING, CONSENT_VERSION, IN_PERSON, MODE_LABELS, SITE } from '../data/content';
 import { Catalog } from '../core/catalog';
@@ -31,7 +31,7 @@ import { BookingRecord, SessionMode, StoreSettings, Therapist, WaitTime } from '
 import { Analytics } from '../core/analytics';
 import { CodeResult, WAIT_TIMES, WEEKDAYS, checkCode } from '../core/growth';
 import { Icon } from './icon';
-import { inr } from './util';
+import { fee, inr } from './util';
 
 type Done = {
   via: 'paid' | 'request' | 'package';
@@ -66,7 +66,7 @@ const PHONE = /^[0-9+()\s-]{8,}$/;
 // is saved as awaiting payment and the client gets the payment link / UPI id instead.
 @Component({
   selector: 'app-booking',
-  imports: [ReactiveFormsModule, RouterLink, NgSelectComponent, Icon],
+  imports: [ReactiveFormsModule, RouterLink, NgSelectComponent, NgOptionTemplateDirective, Icon],
   templateUrl: './booking.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -77,8 +77,12 @@ export class BookingWizard {
   protected readonly catalogOffersInPerson = this.catalog.offersInPerson;
   protected readonly firstOptions = ['Yes, my first session', 'No, I am a returning client'];
   protected readonly therapistOptions = computed(() => [
-    { id: '', label: 'No preference (first available)' },
-    ...this.team().map((t) => ({ id: t.id, label: `${t.name} · ${t.role}` })),
+    { id: '', label: 'No preference (first available)', languages: '' },
+    ...this.team().map((t) => ({
+      id: t.id,
+      label: `${t.name} · ${t.role}`,
+      languages: t.languages.join(', '),
+    })),
   ]);
   // built in code so the comma and full stop sit right after the words
   protected readonly formatNote = computed(() =>
@@ -91,6 +95,7 @@ export class BookingWizard {
   protected readonly fmtDate = fmtDate;
   protected readonly fmtTime = fmtTime;
   protected readonly inr = inr;
+  protected readonly fee = fee;
   protected readonly whoOptions = [
     'Myself',
     'Me and my partner',
@@ -443,15 +448,38 @@ export class BookingWizard {
     return c.invalid && c.touched;
   }
 
+  // one free call per person, matched on email or mobile number
+  private hadFreeCall(slug: string, email: string, phone: string): boolean {
+    const mail = email.trim().toLowerCase();
+    const digits = (x: string) => (x || '').replace(/\D/g, '').slice(-10);
+    const mobile = digits(phone);
+    return this.store
+      .bookings()
+      .some(
+        (b) =>
+          b.service === slug &&
+          b.status !== 'cancelled' &&
+          b.id !== this.pending()?.id &&
+          ((!!mail && b.email.trim().toLowerCase() === mail) ||
+            (mobile.length === 10 && digits(b.phone) === mobile)),
+      );
+  }
+
   protected async submit() {
     const s = this.service();
     if (!s || this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
+    const v = this.form.getRawValue();
+    if (!s.price && this.hadFreeCall(s.slug, v.email, v.phone)) {
+      this.error.set(
+        'It looks like you have already had a free discovery call with us. Please choose a session, or write to us if you have questions.',
+      );
+      return;
+    }
     this.sending.set(true);
     this.error.set('');
-    const v = this.form.getRawValue();
     try {
       let rec = this.pending();
       const same =

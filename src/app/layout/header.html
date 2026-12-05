@@ -62,10 +62,17 @@
                   <span class="dd-icon"><app-icon [name]="s.icon" /></span>
                   <span>
                     <strong>{{ s.name }}</strong>
-                    <span class="dd-sub">{{ s.duration }} · {{ inr(s.price) }}</span>
+                    <span class="dd-sub">{{ s.duration }} · {{ fee(s.price) }}</span>
                   </span>
                 </a>
               }
+              <a class="dropdown-item" routerLink="/workshops-and-corporate">
+                <span class="dd-icon"><app-icon name="users" /></span>
+                <span>
+                  <strong>Workshops &amp; organisations</strong>
+                  <span class="dd-sub">Groups, workplaces, colleges</span>
+                </span>
+              </a>
               <div class="dd-foot">
                 <a class="dropdown-item" routerLink="/book-online">
                   Compare and book

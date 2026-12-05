@@ -96,8 +96,51 @@ export class TherapistForm implements OnInit {
     );
   });
 
+  readonly photo = signal('');
+  readonly photoError = signal('');
+
+  // a square, small jpeg is plenty for the website and keeps the saved data light
+  async pickPhoto(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    this.photoError.set('');
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.photoError.set('Please choose an image file (JPG or PNG).');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      this.photoError.set('That image is over 8 MB. Please choose a smaller one.');
+      return;
+    }
+    try {
+      const img = await createImageBitmap(file);
+      const side = Math.min(img.width, img.height);
+      const size = Math.min(480, side);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      canvas
+        .getContext('2d')!
+        .drawImage(
+          img,
+          (img.width - side) / 2,
+          (img.height - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          size,
+          size,
+        );
+      this.photo.set(canvas.toDataURL('image/jpeg', 0.82));
+    } catch {
+      this.photoError.set("We couldn't read that image. Please try another one.");
+    }
+  }
+
   ngOnInit(): void {
     const t = this.therapist;
+    this.photo.set(t?.photo ?? '');
     if (t) {
       this.form.patchValue({
         ...t,
@@ -149,6 +192,7 @@ export class TherapistForm implements OnInit {
       role: v.role.trim(),
       credentials: v.credentials.trim(),
       rciNumber: v.rciNumber.trim(),
+      photo: this.photo() || undefined,
       bio: v.bio
         .split(/\n\s*\n/)
         .map((p) => p.replace(/\s*\n\s*/g, ' ').trim())
@@ -161,6 +205,7 @@ export class TherapistForm implements OnInit {
       daysOff: this.therapist?.daysOff ?? [],
       active: v.active,
       order: Number(v.order) || 1,
+      payoutPercent: this.therapist?.payoutPercent,
     };
     if (
       this.therapist &&

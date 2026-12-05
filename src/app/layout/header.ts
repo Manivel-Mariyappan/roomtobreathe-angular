@@ -4,7 +4,7 @@ import { filter } from 'rxjs';
 import { CONCERNS } from '../data/content';
 import { Catalog } from '../core/catalog';
 import { Icon } from '../shared/icon';
-import { inr } from '../shared/util';
+import { fee, inr } from '../shared/util';
 
 @Component({
   selector: 'app-header',
@@ -16,6 +16,7 @@ export class Header {
   protected readonly services = inject(Catalog).services;
   protected readonly concerns = CONCERNS;
   protected readonly inr = inr;
+  protected readonly fee = fee;
   protected readonly menuOpen = signal(false);
   protected readonly openDropdown = signal<'services' | 'concerns' | null>(null);
   protected readonly scrolled = signal(false);

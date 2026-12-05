@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CONCERNS, MODE_LABELS, SITE } from '../data/content';
 import { Catalog } from '../core/catalog';
 import { Faq } from '../data/models';
 import { Icon } from './icon';
 import { Reveal } from './reveal';
-import { inr } from './util';
+import { fee, inr } from './util';
 
 @Component({
   selector: 'app-page-hero',
@@ -94,58 +94,80 @@ export class CrisisBox {}
   selector: 'app-service-cards',
   imports: [RouterLink, Icon, Reveal],
   template: ` <div class="row g-4">
-    @for (s of services(); track s.slug) {
-      <div class="col-md-6 col-lg-4">
-        <article class="service-card" [class.featured]="s.featured" appReveal>
-          @if (s.badge) {
-            <span class="rtb-badge">{{ s.badge }}</span>
-          }
-          <h3>{{ s.name }}</h3>
-          <p class="mb-0">{{ s.short }}</p>
-          <div class="price-row">
-            <span class="price">{{ inr(s.price) }}</span><span class="price-meta"
-              >/ {{ s.duration }} session</span
-            >
-          </div>
-          <p class="svc-modes">
-            @for (m of s.modes; track m) {
-              <span class="pill pill-sm"
-                ><app-icon [name]="m === 'online' ? 'video' : 'pin'" /> {{ modeLabels[m] }}</span
+      @for (s of services(); track s.slug) {
+        <div class="col-md-6 col-lg-4">
+          <article class="service-card" [class.featured]="s.featured" appReveal>
+            @if (s.badge) {
+              <span class="rtb-badge">{{ s.badge }}</span>
+            }
+            <h3>{{ s.name }}</h3>
+            <p class="mb-0">{{ s.short }}</p>
+            <div class="price-row">
+              <span class="price">{{ fee(s.price) }}</span><span class="price-meta"
+                >/ {{ s.duration }} session</span
               >
-            }
+            </div>
+            <p class="svc-modes">
+              @for (m of s.modes; track m) {
+                <span class="pill pill-sm"
+                  ><app-icon [name]="m === 'online' ? 'video' : 'pin'" /> {{ modeLabels[m] }}</span
+                >
+              }
+            </p>
+            <ul class="checklist flex-grow-1">
+              @for (p of s.points; track p) {
+                <li>
+                  <app-icon name="check" /><span>{{ p }}</span>
+                </li>
+              }
+            </ul>
+            <div class="d-grid gap-3">
+              <a
+                class="btn"
+                [class.btn-accent]="s.featured"
+                [class.btn-primary]="!s.featured"
+                routerLink="/book-online"
+                [queryParams]="{ service: s.slug }"
+                fragment="book"
+                >Book {{ s.name }} <app-icon name="arrow"
+              /></a>
+              <a class="link-arrow" [routerLink]="['/service-page', s.slug]"
+                >Learn more<span class="visually-hidden"> about {{ s.name }}</span>
+                <app-icon name="arrow"
+              /></a>
+            </div>
+          </article>
+        </div>
+      }
+    </div>
+    @if (freeCall(); as c) {
+      <div class="free-call-strip" appReveal>
+        <div>
+          <p class="fw-semibold mb-1">Not sure yet? Talk to us first.</p>
+          <p class="mb-0 small">
+            A free {{ c.duration }} video call to ask questions and see if we are the right fit. No
+            obligation to book.
           </p>
-          <ul class="checklist flex-grow-1">
-            @for (p of s.points; track p) {
-              <li>
-                <app-icon name="check" /><span>{{ p }}</span>
-              </li>
-            }
-          </ul>
-          <div class="d-grid gap-3">
-            <a
-              class="btn"
-              [class.btn-accent]="s.featured"
-              [class.btn-primary]="!s.featured"
-              routerLink="/book-online"
-              [queryParams]="{ service: s.slug }"
-              fragment="book"
-              >Book {{ s.name }} <app-icon name="arrow"
-            /></a>
-            <a class="link-arrow" [routerLink]="['/service-page', s.slug]"
-              >Learn more<span class="visually-hidden"> about {{ s.name }}</span>
-              <app-icon name="arrow"
-            /></a>
-          </div>
-        </article>
+        </div>
+        <a
+          class="btn btn-outline-primary"
+          routerLink="/book-online"
+          [queryParams]="{ service: c.slug }"
+          fragment="book"
+          >Book a free call <app-icon name="arrow"
+        /></a>
       </div>
-    }
-  </div>`,
+    }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ServiceCards {
-  protected readonly services = inject(Catalog).services;
+  private readonly catalog = inject(Catalog);
+  // paid sessions as cards; the free discovery call gets its own line underneath
+  protected readonly services = computed(() => this.catalog.services().filter((s) => s.price > 0));
+  protected readonly freeCall = computed(() => this.catalog.services().find((s) => s.price === 0));
   protected readonly modeLabels = MODE_LABELS;
   protected readonly inr = inr;
+  protected readonly fee = fee;
 }
 
 @Component({

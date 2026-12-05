@@ -5,12 +5,13 @@ import { Catalog } from '../core/catalog';
 import { SeoService } from '../core/seo.service';
 import { Icon } from '../shared/icon';
 import { Reveal } from '../shared/reveal';
+import { TherapistCard } from '../shared/therapist-card';
 import { FaqList, PageHero, Steps } from '../shared/sections';
-import { inr } from '../shared/util';
+import { fee, inr } from '../shared/util';
 
 @Component({
   selector: 'app-service',
-  imports: [RouterLink, Icon, Reveal, FaqList, PageHero, Steps],
+  imports: [RouterLink, Icon, Reveal, FaqList, PageHero, Steps, TherapistCard],
   template: ` @let s = this.s();
     @if (!s) {
       <app-page-hero
@@ -44,7 +45,7 @@ import { inr } from '../shared/util';
               }}</span
             >
           }
-          <span class="pill">{{ inr(s.price) }} per session</span>
+          <span class="pill">{{ s.price ? inr(s.price) + ' per session' : 'Free' }}</span>
         </div>
         <div class="d-flex flex-wrap gap-3 mt-4">
           <a
@@ -52,7 +53,7 @@ import { inr } from '../shared/util';
             routerLink="/book-online"
             [queryParams]="{ service: s.slug }"
             fragment="book"
-            >Book now · {{ inr(s.price) }} <app-icon name="arrow"
+            >Book now · {{ fee(s.price) }} <app-icon name="arrow"
           /></a>
           <a class="btn btn-outline-primary" [href]="waAsk()" target="_blank" rel="noopener"
             ><app-icon name="whatsapp" /> Ask on WhatsApp</a
@@ -81,7 +82,7 @@ import { inr } from '../shared/util';
                   </ul>
                   <hr />
                   <div class="d-flex align-items-baseline gap-2">
-                    <span class="price">{{ inr(s.price) }}</span><span class="price-meta"
+                    <span class="price">{{ fee(s.price) }}</span><span class="price-meta"
                       >/ {{ s.duration }}</span
                     >
                   </div>
@@ -111,31 +112,8 @@ import { inr } from '../shared/util';
             </div>
             <div class="row g-4">
               @for (t of team(); track t.id) {
-                <div class="col-md-6 col-lg-4">
-                  <article class="card h-100" appReveal>
-                    <div class="card-body">
-                      <div class="d-flex align-items-center gap-3 mb-3">
-                        <span class="avatar-initial" aria-hidden="true">{{
-                          t.name.charAt(0)
-                        }}</span>
-                        <div>
-                          <h3 class="h5 mb-0">{{ t.name }}</h3>
-                          <p class="small text-muted-rtb mb-0">{{ t.role }}</p>
-                        </div>
-                      </div>
-                      <p class="small mb-3">{{ t.bio[0] }}</p>
-                      <div class="d-flex flex-wrap gap-2">
-                        @for (m of t.modes; track m) {
-                          @if (s.modes.includes(m)) {
-                            <span class="pill pill-sm">{{ modeLabels[m] }}</span>
-                          }
-                        }
-                        @if (t.languages.length) {
-                          <span class="pill pill-sm">{{ t.languages.join(', ') }}</span>
-                        }
-                      </div>
-                    </div>
-                  </article>
+                <div class="col-md-6 col-lg-4" appReveal>
+                  <app-therapist-card [therapist]="t" [modes]="s.modes" />
                 </div>
               }
             </div>
@@ -181,7 +159,7 @@ import { inr } from '../shared/util';
                     </h3>
                     <p>{{ o.short }}</p>
                     <p class="mb-0">
-                      <strong class="text-success-emphasis">{{ inr(o.price) }}</strong> ·
+                      <strong class="text-success-emphasis">{{ fee(o.price) }}</strong> ·
                       {{ o.duration }}
                     </p>
                   </div>
@@ -216,6 +194,7 @@ export class ServicePage {
   protected readonly policy = BOOKING_POLICY.map((p) => ({ q: p.title, a: [p.text] }));
   protected readonly site = SITE;
   protected readonly inr = inr;
+  protected readonly fee = fee;
   private readonly seo = inject(SeoService);
   constructor() {
     effect(() => {
@@ -232,8 +211,8 @@ export class ServicePage {
       const url = `${SITE.url}/book-online/?service=${s.slug}`;
       this.seo.set({
         path: `service-page/${s.slug}/`,
-        title: `${s.name}: ${s.duration}, ${inr(s.price)}`,
-        description: `${s.short} ${s.name} with Room to Breathe, ${s.modes.includes('in_person') ? 'online or in person in Chennai' : 'online'}, ${s.duration}, ${inr(s.price)}.`,
+        title: `${s.name}: ${s.duration}, ${fee(s.price)}`,
+        description: `${s.short} ${s.name} with Room to Breathe, ${s.modes.includes('in_person') ? 'online or in person in Chennai' : 'online'}, ${s.duration}, ${fee(s.price)}.`,
         crumbs: [
           ['Services', 'book-online/'],
           [s.name, `service-page/${s.slug}/`],

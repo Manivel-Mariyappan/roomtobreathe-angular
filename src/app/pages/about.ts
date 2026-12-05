@@ -1,17 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { SessionMode } from '../data/models';
 import { RouterLink } from '@angular/router';
-import { MODE_LABELS } from '../data/content';
 import { Catalog } from '../core/catalog';
 import { SeoService } from '../core/seo.service';
 import { Art } from '../shared/art';
 import { Icon } from '../shared/icon';
 import { Reveal } from '../shared/reveal';
+import { TherapistCard } from '../shared/therapist-card';
 import { CtaBand, PageHero } from '../shared/sections';
 
 @Component({
   selector: 'app-about',
-  imports: [RouterLink, Art, Icon, Reveal, CtaBand, PageHero],
+  imports: [RouterLink, Art, Icon, Reveal, CtaBand, PageHero, TherapistCard],
   template: ` <app-page-hero
       [crumbs]="[['About us', 'about-us']]"
       eyebrow="About Room to Breathe"
@@ -65,14 +64,31 @@ import { CtaBand, PageHero } from '../shared/sections';
         <div class="container">
           <div class="row align-items-center g-5">
             <div class="col-lg-5" appReveal>
-              <app-art [variant]="2" [captionTitle]="t.name" [captionText]="t.role" />
+              @if (t.photo) {
+                <img class="therapist-hero-photo" [src]="t.photo" [alt]="'Photo of ' + t.name" />
+              } @else {
+                <app-art [variant]="2" [captionTitle]="t.name" [captionText]="t.role" />
+              }
             </div>
             <div class="col-lg-7" appReveal>
               <p class="eyebrow">{{ team().length ? 'Meet the team' : 'Meet your therapist' }}</p>
               <h2>{{ t.name }}</h2>
               <p class="text-muted-rtb">{{ t.role }}</p>
-              @if (t.credentials) {
-                <p class="pill">{{ t.credentials }}</p>
+              @if (t.credentials || t.rciNumber || t.languages.length) {
+                <ul class="therapist-facts">
+                  @if (t.credentials) {
+                    <li><app-icon name="book" />{{ t.credentials }}</li>
+                  }
+                  @if (t.rciNumber) {
+                    <li>
+                      <app-icon name="shield" />Registered with the Rehabilitation Council of India,
+                      {{ t.rciNumber }}
+                    </li>
+                  }
+                  @if (t.languages.length) {
+                    <li><app-icon name="message" />Sessions in {{ t.languages.join(', ') }}</li>
+                  }
+                </ul>
               }
               @for (p of t.bio; track $index) {
                 <p>{{ p }}</p>
@@ -90,34 +106,8 @@ import { CtaBand, PageHero } from '../shared/sections';
           @if (team().length) {
             <div class="row g-4 mt-4">
               @for (m of team(); track m.id) {
-                <div class="col-md-6 col-lg-4">
-                  <article class="card h-100" appReveal>
-                    <div class="card-body">
-                      <div class="d-flex align-items-center gap-3 mb-3">
-                        <span class="avatar-initial" aria-hidden="true">{{
-                          m.name.charAt(0)
-                        }}</span>
-                        <div>
-                          <h3 class="h5 mb-0">{{ m.name }}</h3>
-                          <p class="small text-muted-rtb mb-0">{{ m.role }}</p>
-                        </div>
-                      </div>
-                      @for (p of m.bio; track $index) {
-                        <p class="small">{{ p }}</p>
-                      }
-                      <div class="d-flex flex-wrap gap-2">
-                        @for (f of m.focus; track f) {
-                          <span class="pill pill-sm">{{ f }}</span>
-                        }
-                      </div>
-                      <p class="small text-muted-rtb mt-3 mb-0">
-                        {{ formats(m.modes) }}
-                        @if (m.languages.length) {
-                          · {{ m.languages.join(', ') }}
-                        }
-                      </p>
-                    </div>
-                  </article>
+                <div class="col-md-6 col-lg-4" appReveal>
+                  <app-therapist-card [therapist]="m" [fullBio]="true" />
                 </div>
               }
             </div>
@@ -174,8 +164,6 @@ export class AboutPage {
   private readonly catalog = inject(Catalog);
   protected readonly lead = computed(() => this.catalog.therapists()[0]);
   protected readonly team = computed(() => this.catalog.therapists().slice(1));
-  protected readonly formats = (modes: SessionMode[]) =>
-    modes.map((m) => MODE_LABELS[m]).join(' and ');
   protected readonly values = [
     {
       icon: 'heart',

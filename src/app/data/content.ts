@@ -32,7 +32,7 @@ export const SITE: Site = {
   formEndpoint: '',
   // optional: a GA4 id such as 'G-XXXXXXX'; visits are also counted in the admin Reports
   analyticsId: '',
-  freeIntroCall: false,
+  freeIntroCall: true,
 };
 
 export const MODE_LABELS: Record<SessionMode, string> = {
@@ -62,7 +62,7 @@ export const THERAPISTS: Therapist[] = [
       'Workplace well-being',
     ],
     languages: ['English', 'Tamil'],
-    services: ['individual-therapy', 'couple-therapy', 'quick-clarity-connect'],
+    services: ['individual-therapy', 'couple-therapy', 'quick-clarity-connect', 'discovery-call'],
     modes: ['online', 'in_person'],
     weekly: {
       mon: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
@@ -89,7 +89,7 @@ export const THERAPISTS: Therapist[] = [
     ],
     focus: ['Anxiety & stress', 'Low mood & depression', 'Academic & career stress'],
     languages: ['English', 'Tamil', 'Hindi'],
-    services: ['individual-therapy', 'quick-clarity-connect'],
+    services: ['individual-therapy', 'quick-clarity-connect', 'discovery-call'],
     modes: ['online'],
     weekly: {
       mon: [],
@@ -217,6 +217,38 @@ export const SERVICES: Service[] = [
     modes: ['online'],
     active: true,
     order: 3,
+  },
+  {
+    slug: 'discovery-call',
+    name: 'Free Discovery Call',
+    short: 'A free 15-minute call to ask questions and see if we are the right fit.',
+    duration: '15 min',
+    price: 0,
+    featured: false,
+    badge: 'Free',
+    icon: 'phone',
+    points: [
+      'Free, with no obligation to book',
+      'A short video call with a therapist',
+      'Ask about how we work, fees and fit',
+      'One free call per person',
+    ],
+    description: [
+      'Starting therapy is a big step, and it helps to know who you will be talking to. The discovery call is a short, free conversation to ask your questions, share a little about what brings you here, and get a feel for how we work.',
+      'It is not a therapy session, so there is no pressure to go into detail. At the end, if it feels right, we will help you choose the service and therapist that suit you best.',
+    ],
+    closing: 'Book a free call and take the first step at your own pace.',
+    forWhom: [
+      'You are new to therapy and unsure what to expect',
+      'You want to check the fit with a therapist before booking',
+      'You have questions about fees, formats or confidentiality',
+      'You are reaching out for a family member and want guidance',
+    ],
+    durationIso: 'PT15M',
+    minutes: 15,
+    modes: ['online'],
+    active: true,
+    order: 4,
   },
 ];
 
@@ -729,6 +761,18 @@ export const FAQS: Faq[] = [
     ],
   },
   {
+    q: 'Can I talk to someone before I book?',
+    a: [
+      'Yes. You can book a free 15-minute discovery call by video. It is a chance to ask questions, share a little about what brings you here and see whether we are the right fit, with no obligation to continue. There is one free call per person.',
+    ],
+  },
+  {
+    q: 'What if I cannot afford the full fee?',
+    a: [
+      'Please tell us. We keep a limited number of reduced-fee places for students, people between jobs, senior citizens and anyone going through financial difficulty. Mention it when you write to us or on your discovery call. The conversation is confidential, and asking will never affect the care you receive.',
+    ],
+  },
+  {
     q: 'Can I reschedule or cancel?',
     a: [
       'You can reschedule free of charge by replying to your confirmation email at least 5 hours before your session. Later requests carry a rescheduling charge. Session fees are non-refundable. See the full booking policy for details.',
@@ -776,6 +820,10 @@ export const BOOKING_POLICY: PolicyItem[] = [
   {
     title: 'Cancellations & refunds',
     text: 'All session fees are non-refundable. Once an appointment is confirmed, the session fee cannot be refunded in the event of cancellation by the client.',
+  },
+  {
+    title: 'Reduced fees (concessions)',
+    text: 'We keep a limited number of reduced-fee places for students, people between jobs, senior citizens and anyone facing financial difficulty. To ask for one, write to us or mention it on your free discovery call. Requests are confidential, are reviewed by the practice, and depend on the places available at the time. A reduced fee is agreed for a set number of sessions and can be reviewed together after that.',
   },
   {
     title: 'Therapist-initiated rescheduling or cancellation',

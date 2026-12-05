@@ -38,6 +38,14 @@ export const routes: Routes = [
         path: 'blogs-resources',
         loadComponent: () => import('./pages/resources').then((m) => m.ResourcesPage),
       },
+      {
+        path: 'self-help-worksheets',
+        loadComponent: () => import('./pages/worksheets').then((m) => m.WorksheetsPage),
+      },
+      {
+        path: 'workshops-and-corporate',
+        loadComponent: () => import('./pages/workshops').then((m) => m.WorkshopsPage),
+      },
       { path: 'faq', loadComponent: () => import('./pages/faq').then((m) => m.FaqPage) },
       {
         path: 'contact-us',

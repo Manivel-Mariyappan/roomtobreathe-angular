@@ -144,7 +144,7 @@
                         <span class="svc-card">
                           <span class="icon-tile"><app-icon [name]="s.icon" /></span>
                           <strong>{{ s.name }}</strong>
-                          <span class="svc-meta">{{ s.duration }} · {{ inr(s.price) }}</span>
+                          <span class="svc-meta">{{ s.duration }} · {{ fee(s.price) }}</span>
                           <span class="svc-meta">
                             {{
                               s.modes.length > 1 ? 'Online or in person' : modeLabels[s.modes[0]]
@@ -167,7 +167,12 @@
               <h2 tabindex="-1">Format, therapist and time</h2>
               <p>
                 {{ service()?.name }} · {{ service()?.duration }}. Times are shown in India Standard
-                Time (IST). Your slot is confirmed once payment is received.
+                Time (IST).
+                {{
+                  service()?.price
+                    ? 'Your slot is confirmed once payment is received.'
+                    : 'The call is free, so your slot is confirmed straight away.'
+                }}
               </p>
               <div class="row g-3 mb-3">
                 <fieldset class="col-md-5">
@@ -204,7 +209,16 @@
                     [clearable]="false"
                     notFoundText="No therapist by that name"
                     (change)="onChoiceChanged()"
-                  />
+                  >
+                    <ng-template ng-option-tmp let-item="item">
+                      {{ item.label }}
+                      @if (item.languages) {
+                        <span class="d-block small opacity-75"
+                          >Sessions in {{ item.languages }}</span
+                        >
+                      }
+                    </ng-template>
+                  </ng-select>
                 </div>
               </div>
               @if (error()) {
@@ -592,7 +606,7 @@
                     @if (applied()) {
                       <span class="fee-was">{{ inr(service()?.price ?? 0) }}</span>
                     }
-                    {{ inr(price()) }}
+                    {{ applied() ? inr(price()) : fee(price()) }}
                   </dd>
                 </div>
                 <div>

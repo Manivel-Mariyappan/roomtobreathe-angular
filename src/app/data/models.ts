@@ -21,6 +21,7 @@ export interface Therapist {
   role: string;
   credentials: string;
   rciNumber: string;
+  photo?: string; // a url, or a small image uploaded in the admin
   bio: string[];
   focus: string[];
   languages: string[];

@@ -21,6 +21,53 @@
         [required]="true"
       >
         <div class="row g-3">
+          <div class="col-12 d-flex align-items-center gap-3">
+            @if (photo()) {
+              <img
+                [src]="photo()"
+                alt="Profile photo"
+                class="rounded-circle border"
+                style="width: 72px; height: 72px; object-fit: cover"
+              />
+            } @else {
+              <span
+                class="rounded-circle bg-body-secondary text-body-secondary d-grid fs-4"
+                style="width: 72px; height: 72px; place-items: center"
+                aria-hidden="true"
+                >☺</span
+              >
+            }
+            <div>
+              <div class="d-flex flex-wrap gap-2">
+                <label class="btn btn-sm btn-outline-primary mb-0" for="t-photo">
+                  {{ photo() ? 'Change photo' : 'Upload photo' }}
+                </label>
+                <input
+                  id="t-photo"
+                  type="file"
+                  accept="image/*"
+                  class="visually-hidden"
+                  (change)="pickPhoto($any($event.target))"
+                />
+                @if (photo()) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="photo.set('')"
+                  >
+                    Remove
+                  </button>
+                }
+              </div>
+              <div class="form-text">
+                A clear, friendly head-and-shoulders photo. It is cropped square and resized for
+                you.
+              </div>
+              @if (photoError()) {
+                <div class="small text-danger">{{ photoError() }}</div>
+              }
+            </div>
+          </div>
           <div class="col-md-6">
             <label class="form-label" for="t-name">
               Full name

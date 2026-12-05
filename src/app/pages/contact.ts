@@ -3,7 +3,9 @@ import {
   Component,
   ElementRef,
   computed,
+  effect,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -269,6 +271,8 @@ export class ContactPage {
     'Question about services or fees',
     'Rescheduling an appointment',
     'Child or adolescent support',
+    'Reduced fee (concession)',
+    'Workshops or corporate wellbeing',
     'Careers',
     'Something else',
   ];
@@ -289,8 +293,14 @@ export class ContactPage {
     consent: [false, Validators.requiredTrue],
     _gotcha: [''],
   });
+  // links like /contact-us?topic=Careers open with that subject chosen
+  readonly topic = input<string | undefined>();
 
   constructor() {
+    effect(() => {
+      const t = this.topic();
+      if (t && this.subjects.includes(t)) this.form.controls.subject.setValue(t);
+    });
     inject(SeoService).set({
       path: 'contact-us/',
       title: 'Contact Us',

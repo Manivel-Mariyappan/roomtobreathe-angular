@@ -81,7 +81,7 @@ export abstract class DataStore {
 }
 
 const KEY = 'rtb-store-v1';
-const VERSION = 2;
+const VERSION = 3;
 const bySlotTime = (x: BookingRecord, y: BookingRecord) =>
   (x.date + x.time).localeCompare(y.date + y.time);
 const byOrder = <T extends { order: number }>(list: T[]) =>
@@ -115,6 +115,17 @@ function upgrade(d: StoreData): StoreData {
     ...t,
     payoutPercent: t.payoutPercent ?? THERAPISTS.find((x) => x.id === t.id)?.payoutPercent ?? 60,
   }));
+  let services = Array.isArray(d.services) ? d.services : structuredClone(SERVICES);
+  // version 3 added the free discovery call; offer it once to saves made before that
+  if ((d.version ?? 1) < 3 && !services.some((x) => x.slug === 'discovery-call')) {
+    const call = SERVICES.find((x) => x.slug === 'discovery-call');
+    if (call) {
+      services = [...services, structuredClone(call)];
+      therapists = therapists.map((t) =>
+        t.modes.includes('online') ? { ...t, services: [...t.services, call.slug] } : t,
+      );
+    }
+  }
   return {
     ...d,
     packages: d.packages ?? [],
@@ -125,7 +136,7 @@ function upgrade(d: StoreData): StoreData {
     analytics: d.analytics ?? [],
     version: VERSION,
     settings,
-    services: Array.isArray(d.services) ? d.services : structuredClone(SERVICES),
+    services,
     therapists,
     bookings: d.bookings.map((b) => ({
       ...b,

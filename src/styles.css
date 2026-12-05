@@ -2091,3 +2091,131 @@ a {
     --bs-gutter-x: 1.5rem;
   }
 }
+
+/* the free discovery call under the service cards */
+.free-call-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  border: 1.5px dashed var(--rtb-sage-300);
+  border-radius: 1.2rem;
+  background: var(--rtb-sage-100);
+}
+
+/* therapist profiles */
+.therapist-photo {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 3px solid var(--rtb-sage-100);
+}
+.therapist-hero-photo {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 1.6rem;
+  box-shadow: var(--rtb-shadow);
+}
+.therapist-facts {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  color: var(--rtb-ink-soft);
+}
+.therapist-facts li {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+}
+.therapist-facts .rtb-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: var(--rtb-green-500);
+}
+
+/* ---------- self-help worksheets ---------- */
+.worksheet {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  margin-bottom: 2.5rem;
+  border: 1px solid var(--rtb-line);
+  border-radius: 1.4rem;
+  background: #fff;
+  scroll-margin-top: calc(var(--rtb-header-h) + 1rem);
+}
+.worksheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.worksheet-table {
+  min-width: 620px; /* scrolls sideways on phones instead of squashing the columns */
+}
+.worksheet-table th {
+  font-size: 0.85rem;
+  color: var(--rtb-green-900);
+  background: var(--rtb-sage-100);
+  vertical-align: bottom;
+}
+.worksheet-table td,
+.worksheet-table tbody th {
+  height: 4.5rem;
+  border: 1px solid var(--rtb-line);
+}
+.worksheet-table tbody th {
+  height: 3rem;
+  width: 4rem;
+  background: none;
+}
+.worksheet-lines li {
+  padding: 0.5rem 0 1.6rem;
+  border-bottom: 1px solid var(--rtb-sage-300);
+}
+.worksheet-line {
+  height: 2rem;
+  border-bottom: 1px solid var(--rtb-sage-300);
+}
+.worksheet-steps > li {
+  margin-bottom: 1.1rem;
+}
+.worksheet-foot {
+  margin: 1.5rem 0 0;
+  font-size: 0.8rem;
+  color: var(--rtb-muted);
+}
+
+@media print {
+  /* fade-ins must not leave anything invisible on paper */
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .no-print,
+  .cookie-banner,
+  body.print-one .page-hero {
+    display: none !important;
+  }
+  .worksheet {
+    border: 0;
+    padding: 0;
+    break-inside: avoid;
+  }
+  /* "Print or save as PDF" on one sheet prints only that sheet */
+  body.print-one main .section > .container > :not(.worksheet.is-printing) {
+    display: none !important;
+  }
+}
