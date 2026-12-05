@@ -3,10 +3,7 @@ import { SITE } from '../data/content';
 
 export type SubmitResult = 'sent' | 'email-app';
 
-/**
- * Sends form data to SITE.formEndpoint (Formspree, Web3Forms or your own API).
- * With no endpoint configured, opens the visitor's email app with the message pre-filled.
- */
+// Posts to SITE.formEndpoint (Formspree / Web3Forms). Without one it opens the mail app instead.
 @Injectable({ providedIn: 'root' })
 export class FormService {
   private readonly doc = inject(DOCUMENT);
@@ -25,7 +22,10 @@ export class FormService {
       return 'sent';
     }
     const body = Object.entries(clean)
-      .map(([k, v]) => `${k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}: ${Array.isArray(v) ? v.join(', ') : v ?? ''}`)
+      .map(
+        ([k, v]) =>
+          `${k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}: ${Array.isArray(v) ? v.join(', ') : (v ?? '')}`,
+      )
       .join('\n');
     this.doc.defaultView!.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     return 'email-app';

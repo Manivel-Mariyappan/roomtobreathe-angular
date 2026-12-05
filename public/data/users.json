@@ -1,0 +1,26 @@
+[
+  {
+    "id": "usr-owner",
+    "fullName": "Practice Owner",
+    "username": "admin",
+    "email": "roomtobreathe.connect@gmail.com",
+    "mobile": "",
+    "role": "Owner",
+    "active": true,
+    "lastLogin": null,
+    "createdAt": "2026-12-05T00:00:00.000Z",
+    "passwordSha256": "004c0fd094ae4c8a407b86c9375809f6b6bea12c6301bc36b8d732dbb15f2d0f"
+  },
+  {
+    "id": "usr-desk",
+    "fullName": "Front Desk (demo)",
+    "username": "frontdesk",
+    "email": "",
+    "mobile": "",
+    "role": "Front desk",
+    "active": true,
+    "lastLogin": null,
+    "createdAt": "2026-12-05T00:00:00.000Z",
+    "passwordSha256": "004c0fd094ae4c8a407b86c9375809f6b6bea12c6301bc36b8d732dbb15f2d0f"
+  }
+]

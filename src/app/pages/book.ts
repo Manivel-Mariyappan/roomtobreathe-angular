@@ -11,45 +11,106 @@ import { inr } from '../shared/util';
 @Component({
   selector: 'app-book',
   imports: [RouterLink, BookingWizard, Icon, Reveal, CrisisBox, CtaBand, FaqList, PageHero],
-  template: `
-    <app-page-hero [crumbs]="[['Book a session', 'book-online']]" eyebrow="Services & booking" heading="Book your session online"
-      lead="Choose a session, pick a time that suits you and confirm in a few minutes. All sessions are held online." />
-    <section class="section pt-5"><div class="container" style="max-width:920px">
-      <h2 class="visually-hidden">Book online</h2>
-      <app-booking />
-      <p class="text-center text-muted-rtb small mt-4">Prefer to talk first? <a routerLink="/contact-us">Contact us</a> or <a routerLink="/take-an-assessment">take the assessment</a>.</p>
-      <div class="mt-4"><app-crisis-box /></div>
-    </div></section>
-    <section class="section bg-cream"><div class="container">
-      <div class="section-head" appReveal><p class="eyebrow">Compare</p><h2>Services at a glance</h2></div>
-      <div class="card overflow-hidden" appReveal><div class="table-responsive">
-        <table class="table compare align-middle">
-          <thead><tr><th scope="col"><span class="visually-hidden">Feature</span></th>@for (s of services; track s.slug) { <th scope="col">{{ s.name }}</th> }</tr></thead>
-          <tbody>@for (r of rows; track r[0]) { <tr><th scope="row">{{ r[0] }}</th>@for (x of r.slice(1); track $index) { <td>{{ x }}</td> }</tr> }</tbody>
-        </table>
-      </div></div>
-      <p class="text-muted-rtb mt-4 mb-0">Not sure which to choose? <a routerLink="/take-an-assessment">Take the assessment</a> for a suggested starting point, or <a routerLink="/contact-us">ask us</a>.</p>
-    </div></section>
-    <section class="section"><div class="container narrow">
-      <div class="section-head" appReveal><p class="eyebrow">Before you book</p><h2>Booking policy, in brief</h2></div>
-      <app-faq-list [items]="policy" />
-      <p class="mt-4"><a class="link-arrow" routerLink="/booking-policy">Read the full booking policy <app-icon name="arrow" /></a></p>
-    </div></section>
-    <app-cta-band heading="Questions before you book?" text="Write to us and we'll gladly help you choose the right starting point." />`,
+  template: ` <app-page-hero
+      [crumbs]="[['Book a session', 'book-online']]"
+      eyebrow="Services & booking"
+      heading="Book your session online"
+      lead="Choose a session, pick a time that suits you and confirm in a few minutes. All sessions are held online."
+    />
+    <section class="section pt-5">
+      <div class="container" style="max-width:920px">
+        <h2 class="visually-hidden">Book online</h2>
+        <app-booking />
+        <p class="text-center text-muted-rtb small mt-4">
+          Prefer to talk first? <a routerLink="/contact-us">Contact us</a> or
+          <a routerLink="/take-an-assessment">take the assessment</a>.
+        </p>
+        <div class="mt-4"><app-crisis-box /></div>
+      </div>
+    </section>
+    <section class="section bg-cream">
+      <div class="container">
+        <div class="section-head" appReveal>
+          <p class="eyebrow">Compare</p>
+          <h2>Services at a glance</h2>
+        </div>
+        <div class="card overflow-hidden" appReveal>
+          <div class="table-responsive">
+            <table class="table compare align-middle">
+              <thead>
+                <tr>
+                  <th scope="col"><span class="visually-hidden">Feature</span></th>
+                  @for (s of services; track s.slug) {
+                    <th scope="col">{{ s.name }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of rows; track r[0]) {
+                  <tr>
+                    <th scope="row">{{ r[0] }}</th>
+                    @for (x of r.slice(1); track $index) {
+                      <td>{{ x }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="text-muted-rtb mt-4 mb-0">
+          Not sure which to choose? <a routerLink="/take-an-assessment">Take the assessment</a> for
+          a suggested starting point, or <a routerLink="/contact-us">ask us</a>.
+        </p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container narrow">
+        <div class="section-head" appReveal>
+          <p class="eyebrow">Before you book</p>
+          <h2>Booking policy, in brief</h2>
+        </div>
+        <app-faq-list [items]="policy" />
+        <p class="mt-4">
+          <a class="link-arrow" routerLink="/booking-policy"
+            >Read the full booking policy <app-icon name="arrow"
+          /></a>
+        </p>
+      </div>
+    </section>
+    <app-cta-band
+      heading="Questions before you book?"
+      text="Write to us and we'll gladly help you choose the right starting point."
+    />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookPage {
   protected readonly services = SERVICES;
   protected readonly policy = BOOKING_POLICY.map((p) => ({ q: p.title, a: [p.text] }));
   protected readonly rows = [
-    ["Who it's for", 'You, one-to-one', 'You and your partner', 'Anyone wanting a focused first step'],
+    [
+      "Who it's for",
+      'You, one-to-one',
+      'You and your partner',
+      'Anyone wanting a focused first step',
+    ],
     ['Length', '60 minutes', '60 minutes', '30 minutes'],
     ['Fee', inr(2000), inr(3000), inr(1500)],
     ['Format', 'Online video', 'Online video, both partners', 'Online video'],
-    ['Best for', 'Ongoing support & deeper work', 'Communication, conflict, trust', 'Clarity on one concern or next steps'],
+    [
+      'Best for',
+      'Ongoing support & deeper work',
+      'Communication, conflict, trust',
+      'Clarity on one concern or next steps',
+    ],
   ];
   constructor() {
-    inject(SeoService).set({ path: 'book-online/', title: 'Book a Session: Services & Fees', crumbs: [['Book a session', 'book-online/']],
-      description: 'Book online therapy with Room to Breathe. Individual Therapy ₹2,000, Couple Therapy ₹3,000, Quick Clarity Connect ₹1,500. Pick your time online.' });
+    inject(SeoService).set({
+      path: 'book-online/',
+      title: 'Book a Session: Services & Fees',
+      crumbs: [['Book a session', 'book-online/']],
+      description:
+        'Book online therapy with Room to Breathe. Individual Therapy ₹2,000, Couple Therapy ₹3,000, Quick Clarity Connect ₹1,500. Pick your time online.',
+    });
   }
 }

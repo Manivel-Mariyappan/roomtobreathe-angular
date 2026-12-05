@@ -17,5 +17,7 @@ export class Footer {
   protected readonly phoneHref = 'tel:' + SITE.phone.replace(/\s/g, '');
   protected readonly showFloat = signal(false);
   @HostListener('window:scroll')
-  onScroll() { this.showFloat.set(window.scrollY > 700); }
+  onScroll() {
+    this.showFloat.set(window.scrollY > 700);
+  }
 }

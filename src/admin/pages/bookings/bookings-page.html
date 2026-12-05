@@ -1,0 +1,88 @@
+<admin-ui-only-note api="/api/bookings" />
+
+<div class="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="Filter by date">
+  @for (
+    w of [
+      { k: 'upcoming', l: 'Upcoming' },
+      { k: 'past', l: 'Past' },
+      { k: 'all', l: 'All dates' },
+    ];
+    track w.k
+  ) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class]="when() === w.k ? 'btn-dark' : 'btn-outline-secondary'"
+      (click)="when.set($any(w.k))"
+    >
+      {{ w.l }}
+    </button>
+  }
+</div>
+<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter by status">
+  <button
+    type="button"
+    class="btn btn-sm"
+    [class]="status() ? 'btn-outline-secondary' : 'btn-dark'"
+    (click)="status.set(null)"
+  >
+    All
+  </button>
+  @for (s of statuses; track s) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class]="status() === s ? 'btn-dark' : 'btn-outline-secondary'"
+      (click)="status.set(s)"
+    >
+      {{ label[s].label }}
+      <span class="badge text-bg-light ms-1">{{ counts()[s] }}</span>
+    </button>
+  }
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white d-flex flex-wrap align-items-center gap-2 py-3">
+    <input
+      type="search"
+      class="form-control form-control-sm"
+      style="max-width: 300px"
+      placeholder="Search by ref, name, phone or payment ref"
+      aria-label="Search bookings"
+      (input)="search.set($any($event.target).value)"
+    />
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="exportCsv()">
+      Export CSV
+    </button>
+    @if (demoCount()) {
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteDemo()">
+        Delete {{ demoCount() }} demo bookings
+      </button>
+    }
+    <button type="button" class="btn btn-sm btn-primary ms-auto" (click)="open(null)">
+      + Add booking
+    </button>
+  </div>
+  <ag-grid-angular
+    style="display: block; height: calc(100vh - 340px); min-height: 380px"
+    [theme]="theme"
+    [rowData]="rows()"
+    [columnDefs]="columns"
+    [defaultColDef]="{
+      sortable: true,
+      filter: true,
+      resizable: true,
+      suppressHeaderMenuButton: true,
+    }"
+    [getRowId]="getRowId"
+    [quickFilterText]="search()"
+    [rowHeight]="50"
+    [pagination]="true"
+    [paginationPageSize]="25"
+    [paginationPageSizeSelector]="[25, 50, 100]"
+  />
+</div>
+<p class="small text-body-secondary mt-2">
+  Website bookings paid through Razorpay arrive as Confirmed. Unpaid requests hold their slot for
+  the minutes set in Availability. For phone or WhatsApp bookings, click Add booking.
+</p>

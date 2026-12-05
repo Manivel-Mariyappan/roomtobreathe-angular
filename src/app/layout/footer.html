@@ -2,49 +2,103 @@
   <div class="container">
     <div class="row g-5 pb-5">
       <div class="col-lg-5 col-xl-4">
-        <a class="brand" routerLink="/"><img class="brand-logo" src="assets/img/logo.png" alt="" width="309" height="260"><span class="brand-name">Room to Breathe<small>Online therapy</small></span></a>
-        <p class="mt-3" style="max-width:22rem">{{ site.tagline }} Confidential online psychological therapy from {{ site.city }}, for people across India and beyond.</p>
+        <a class="brand" routerLink="/">
+          <img class="brand-logo" src="assets/img/logo.png" alt="" width="309" height="260" />
+          <span class="brand-name">
+            Room to Breathe
+            <small>Online therapy</small>
+          </span>
+        </a>
+        <p class="mt-3" style="max-width: 22rem">
+          {{ site.tagline }} Confidential online psychological therapy from {{ site.city }}, for
+          people across India and beyond.
+        </p>
       </div>
       <div class="col-6 col-md-4 col-lg-2 offset-xl-1">
         <h2 class="footer-title">Services</h2>
         <ul class="list-unstyled d-grid gap-2">
-          @for (s of services; track s.slug) { <li><a [routerLink]="['/service-page', s.slug]">{{ s.name }}</a></li> }
+          @for (s of services; track s.slug) {
+            <li>
+              <a [routerLink]="['/service-page', s.slug]">{{ s.name }}</a>
+            </li>
+          }
           <li><a routerLink="/take-an-assessment">Take the assessment</a></li>
         </ul>
       </div>
       <div class="col-6 col-md-4 col-lg-2">
         <h2 class="footer-title">Practice</h2>
         <ul class="list-unstyled d-grid gap-2">
-          <li><a routerLink="/about-us">About us</a></li><li><a routerLink="/how-therapy-works">How therapy works</a></li>
-          <li><a routerLink="/concerns">Concerns we support</a></li><li><a routerLink="/blogs-resources">Resources</a></li>
-          <li><a routerLink="/faq">FAQ</a></li><li><a routerLink="/careers">Careers</a></li>
+          <li><a routerLink="/about-us">About us</a></li>
+          <li><a routerLink="/how-therapy-works">How therapy works</a></li>
+          <li><a routerLink="/concerns">Concerns we support</a></li>
+          <li><a routerLink="/blogs-resources">Resources</a></li>
+          <li><a routerLink="/faq">FAQ</a></li>
+          <li><a routerLink="/careers">Careers</a></li>
         </ul>
       </div>
       <div class="col-md-4 col-lg-3">
         <h2 class="footer-title">Get in touch</h2>
         <ul class="list-unstyled d-grid gap-2">
-          <li><a [href]="'mailto:' + site.email">{{ site.email }}</a></li>
-          @if (site.phone) { <li><a [href]="phoneHref">{{ site.phone }}</a></li> }
-          @if (site.whatsapp) { <li><a [href]="'https://wa.me/' + site.whatsapp" target="_blank" rel="noopener">WhatsApp</a></li> }
+          <li>
+            <a [href]="'mailto:' + site.email">{{ site.email }}</a>
+          </li>
+          @if (site.phone) {
+            <li>
+              <a [href]="phoneHref">{{ site.phone }}</a>
+            </li>
+          }
+          @if (site.whatsapp) {
+            <li>
+              <a [href]="'https://wa.me/' + site.whatsapp" target="_blank" rel="noopener">
+                WhatsApp
+              </a>
+            </li>
+          }
           <li>{{ site.hours }}</li>
           <li>{{ site.city }}, {{ site.country }} · Sessions online</li>
-          @for (s of socials; track s[0]) { <li><a [href]="s[1]" target="_blank" rel="noopener" class="text-capitalize">{{ s[0] }}</a></li> }
+          @for (s of socials; track s[0]) {
+            <li>
+              <a [href]="s[1]" target="_blank" rel="noopener" class="text-capitalize">{{ s[0] }}</a>
+            </li>
+          }
         </ul>
       </div>
     </div>
-    <div class="footer-crisis"><app-icon name="alert" />
-      <p class="mb-0"><strong>Room to Breathe is not an emergency service.</strong> If you are in crisis or thinking about harming yourself, call Tele-MANAS on <a href="tel:14416">14416</a> (free, 24×7) or emergency services on <a href="tel:112">112</a>, or go to your nearest hospital.</p>
+    <div class="footer-crisis">
+      <app-icon name="alert" />
+      <p class="mb-0">
+        <strong>Room to Breathe is not an emergency service.</strong>
+        If you are in crisis or thinking about harming yourself, call Tele-MANAS on
+        <a href="tel:14416">14416</a>
+        (free, 24×7) or emergency services on
+        <a href="tel:112">112</a>
+        , or go to your nearest hospital.
+      </p>
     </div>
     <div class="d-flex flex-wrap justify-content-between gap-3 py-4 small">
       <p class="mb-0">© {{ year }} Room to Breathe. All rights reserved.</p>
       <ul class="list-unstyled d-flex flex-wrap gap-3 mb-0">
-        <li><a routerLink="/booking-policy">Booking policy</a></li><li><a routerLink="/privacy-policy">Privacy policy</a></li><li><a routerLink="/contact-us">Contact</a></li>
+        <li><a routerLink="/booking-policy">Booking policy</a></li>
+        <li><a routerLink="/privacy-policy">Privacy policy</a></li>
+        <li><a routerLink="/contact-us">Contact</a></li>
       </ul>
     </div>
   </div>
 </footer>
 @if (site.whatsapp) {
-  <a class="float-cta" [class.visible]="showFloat()" [href]="'https://wa.me/' + site.whatsapp" target="_blank" rel="noopener"><app-icon name="whatsapp" />Chat with us</a>
+  <a
+    class="float-cta"
+    [class.visible]="showFloat()"
+    [href]="'https://wa.me/' + site.whatsapp"
+    target="_blank"
+    rel="noopener"
+  >
+    <app-icon name="whatsapp" />
+    Chat with us
+  </a>
 } @else {
-  <a class="float-cta" [class.visible]="showFloat()" routerLink="/book-online" fragment="book"><app-icon name="calendar" />Book a session</a>
+  <a class="float-cta" [class.visible]="showFloat()" routerLink="/book-online" fragment="book">
+    <app-icon name="calendar" />
+    Book a session
+  </a>
 }

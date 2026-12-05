@@ -2,11 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { DomSanitizer } from '@angular/platform-browser';
 import { ICONS } from './icons';
 
-/** <app-icon name="arrow" /> — inline SVG icon from our own trusted set. */
+// <app-icon name="arrow" />
 @Component({
   selector: 'app-icon',
   template: '',
-  host: { class: 'rtb-icon', 'aria-hidden': 'true', '[innerHTML]': 'svg()', '[style.display]': '"inline-flex"' },
+  host: {
+    class: 'rtb-icon',
+    'aria-hidden': 'true',
+    '[innerHTML]': 'svg()',
+    '[style.display]': '"inline-flex"',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Icon {

@@ -1,0 +1,192 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3" role="group" aria-label="Period">
+  @for (p of periods; track p.key) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class]="period() === p.key ? 'btn-dark' : 'btn-outline-secondary'"
+      (click)="period.set(p.key)"
+    >
+      {{ p.label }}
+    </button>
+  }
+  <span class="small text-body-secondary ms-2">
+    Money and session counts by session date. Upcoming figures always look ahead from today.
+  </span>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm p-3 h-100">
+      <div class="small text-body-secondary">Session value</div>
+      <div class="fs-3 fw-semibold">{{ formatInr(money().gross) }}</div>
+      <div class="small text-body-secondary">
+        {{ money().sessions }} sessions, excluding cancelled
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm p-3 h-100">
+      <div class="small text-body-secondary">Collected</div>
+      <div class="fs-3 fw-semibold text-success">{{ formatInr(money().collected) }}</div>
+      <div class="small text-body-secondary">paid via Razorpay, UPI or other</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <a
+      routerLink="/admin/bookings"
+      [queryParams]="{ status: 'pending_payment' }"
+      class="card border-0 shadow-sm p-3 h-100 text-decoration-none"
+    >
+      <div class="small text-body-secondary">Outstanding</div>
+      <div class="fs-3 fw-semibold">{{ formatInr(money().outstanding) }}</div>
+      <div class="small text-body-secondary">awaiting payment</div>
+    </a>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm p-3 h-100">
+      <div class="small text-body-secondary">Refunded</div>
+      <div class="fs-3 fw-semibold" [class.text-danger]="money().refunded">
+        {{ formatInr(money().refunded) }}
+      </div>
+      <div class="small text-body-secondary">on {{ money().refundedCount }} bookings</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-4 col-xl-2">
+    <a routerLink="/admin/bookings" class="card border-0 shadow-sm p-3 h-100 text-decoration-none">
+      <div class="small text-body-secondary">Next 7 days</div>
+      <div class="fs-4 fw-semibold">{{ kpis().next7 }}</div>
+      <div class="small text-body-secondary">sessions booked</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a
+      routerLink="/admin/availability"
+      class="card border-0 shadow-sm p-3 h-100 text-decoration-none"
+    >
+      <div class="small text-body-secondary">Open slots</div>
+      <div class="fs-4 fw-semibold">{{ kpis().open7 }}</div>
+      <div class="small text-body-secondary">in the next 7 days</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a
+      routerLink="/admin/bookings"
+      [queryParams]="{ status: 'pending_payment' }"
+      class="card border-0 shadow-sm p-3 h-100 text-decoration-none"
+    >
+      <div class="small text-body-secondary">Payments pending</div>
+      <div class="fs-4 fw-semibold">{{ kpis().pendingCount }}</div>
+      <div class="small text-body-secondary">{{ formatInr(kpis().pendingAmount) }} due</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a routerLink="/admin/enquiries" class="card border-0 shadow-sm p-3 h-100 text-decoration-none">
+      <div class="small text-body-secondary">New enquiries</div>
+      <div class="fs-4 fw-semibold">{{ kpis().newEnquiries }}</div>
+      <div class="small text-body-secondary">waiting for a reply</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card border-0 shadow-sm p-3 h-100">
+      <div class="small text-body-secondary">Completed</div>
+      <div class="fs-4 fw-semibold">{{ kpis().completed }}</div>
+      <div class="small text-body-secondary">{{ kpis().firstSessions }} first sessions</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card border-0 shadow-sm p-3 h-100">
+      <div class="small text-body-secondary">No-shows</div>
+      <div class="fs-4 fw-semibold" [class.text-danger]="kpis().noShows">{{ kpis().noShows }}</div>
+      <div class="small text-body-secondary">in this period</div>
+    </div>
+  </div>
+</div>
+
+@if (attention(); as a) {
+  @if (a.today.length || a.noLink.length || a.expired.length || a.oldEnquiries.length) {
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Needs attention</h2>
+        <ul class="list-unstyled mb-0 vstack gap-2 small">
+          @for (b of a.today; track b.id) {
+            <li>
+              <span class="badge text-bg-success">Today</span>
+              {{ b.name }} at {{ when(b).split(', ')[1] }} ({{ serviceName(b.service) }})
+              @if (b.meetingLink) {
+                ·
+                <a [href]="b.meetingLink" target="_blank" rel="noopener">Join session</a>
+              }
+            </li>
+          }
+          @for (b of a.noLink; track b.id) {
+            <li>
+              <span class="badge text-bg-warning">No video link</span>
+              <a routerLink="/admin/bookings" [queryParams]="{ id: b.id }">{{ b.name }}</a>
+              · {{ when(b) }}. Add the session link before it starts.
+            </li>
+          }
+          @for (b of a.expired; track b.id) {
+            <li>
+              <span class="badge text-bg-danger">Hold expired</span>
+              <a routerLink="/admin/bookings" [queryParams]="{ id: b.id }">{{ b.name }}</a>
+              did not finish paying for {{ when(b) }}. Follow up or cancel to free the slot.
+            </li>
+          }
+          @if (a.oldEnquiries.length) {
+            <li>
+              <span class="badge text-bg-primary">Enquiries</span>
+              <a routerLink="/admin/enquiries">{{ a.oldEnquiries.length }} enquiries</a>
+              have been waiting more than a day.
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+}
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <admin-card
+      heading="Sessions per week"
+      subtitle="Last 9 weeks, excluding cancellations"
+      icon="▤"
+    >
+      <admin-bar-chart [data]="weekly()" caption="Sessions per week" [height]="220" />
+    </admin-card>
+  </div>
+  <div class="col-xl-5">
+    <admin-card
+      heading="Revenue by service"
+      subtitle="Paid sessions in the selected period"
+      icon="₹"
+    >
+      <admin-bar-chart [data]="byService()" orientation="bar" caption="Revenue by service" />
+    </admin-card>
+    <admin-card heading="Coming up" subtitle="Next confirmed and pending sessions" icon="◷">
+      <ul class="list-unstyled mb-0 vstack gap-2 small">
+        @for (b of upcoming(); track b.id) {
+          <li class="d-flex align-items-center gap-2">
+            <span class="text-body-secondary" style="min-width: 8.5rem">{{ when(b) }}</span>
+            <a
+              class="flex-grow-1 text-truncate"
+              routerLink="/admin/bookings"
+              [queryParams]="{ id: b.id }"
+            >
+              {{ b.name }}
+            </a>
+            <span class="badge rounded-pill text-bg-{{ statusOf[b.status].color }}">
+              {{ statusOf[b.status].label }}
+            </span>
+          </li>
+        } @empty {
+          <li class="text-body-secondary">No upcoming sessions.</li>
+        }
+      </ul>
+      <div card-footer><a routerLink="/admin/bookings">All bookings →</a></div>
+    </admin-card>
+  </div>
+</div>

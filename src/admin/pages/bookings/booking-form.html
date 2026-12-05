@@ -1,0 +1,336 @@
+<div class="offcanvas-header border-bottom bg-white">
+  <h2 class="offcanvas-title h5 mb-0" id="booking-form-title">
+    {{ booking ? 'Booking ' + booking.id : 'Add booking' }}
+    @if (booking?.demo) {
+      <span class="badge text-bg-light border ms-1">Demo</span>
+    }
+  </h2>
+  <button type="button" class="btn-close" aria-label="Close" (click)="offcanvas.dismiss()"></button>
+</div>
+
+<form
+  class="offcanvas-body bg-body-tertiary"
+  [formGroup]="form"
+  (ngSubmit)="save()"
+  id="booking-form"
+  novalidate
+>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <admin-card
+        heading="Session"
+        subtitle="Service, date and time (IST)"
+        icon="▦"
+        [required]="true"
+      >
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="b-svc">
+              Service
+              <span class="text-danger">*</span>
+            </label>
+            <ng-select
+              labelForId="b-svc"
+              formControlName="service"
+              [items]="services"
+              bindLabel="label"
+              bindValue="id"
+              [clearable]="false"
+              [searchable]="false"
+              placeholder="Choose a service"
+              [class.is-invalid]="invalid('service')"
+            />
+            @if (invalid('service')) {
+              <div class="invalid-feedback d-block">Choose a service.</div>
+            }
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="b-date">
+              Date
+              <span class="text-danger">*</span>
+            </label>
+            <div class="input-group has-validation">
+              <input
+                id="b-date"
+                class="form-control"
+                formControlName="date"
+                ngbDatepicker
+                #dp="ngbDatepicker"
+                [markDisabled]="markBlocked"
+                placeholder="dd-mm-yyyy"
+                readonly
+                (click)="dp.toggle()"
+                [class.is-invalid]="invalid('date')"
+              />
+              <button
+                class="btn btn-outline-secondary btn-calendar"
+                type="button"
+                (click)="dp.toggle()"
+                aria-label="Open calendar"
+              ></button>
+              <div class="invalid-feedback">Choose a date.</div>
+            </div>
+            @if (blocked(); as bl) {
+              <div class="form-text text-danger">Blocked day: {{ bl.reason || 'unavailable' }}</div>
+            }
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="b-time">
+              Time (IST)
+              <span class="text-danger">*</span>
+            </label>
+            <ng-select
+              labelForId="b-time"
+              formControlName="time"
+              [items]="times()"
+              bindLabel="label"
+              bindValue="id"
+              [clearable]="false"
+              placeholder="Choose the date first"
+              notFoundText="No times for this date"
+              [class.is-invalid]="invalid('time')"
+            />
+            @if (invalid('time')) {
+              <div class="invalid-feedback d-block">Choose a time.</div>
+            }
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="b-link">Video session link</label>
+            <input
+              id="b-link"
+              class="form-control"
+              formControlName="meetingLink"
+              placeholder="https://meet.google.com/abc-defg-hij"
+              [class.is-invalid]="invalid('meetingLink')"
+            />
+            <div class="invalid-feedback">Enter the full link, starting with https://</div>
+            <div class="form-text">Shared with the client in the confirmation email.</div>
+          </div>
+        </div>
+      </admin-card>
+
+      <admin-card heading="Client" subtitle="Who the booking is for" icon="☺" [required]="true">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="b-name">
+              Full name
+              <span class="text-danger">*</span>
+            </label>
+            <input
+              id="b-name"
+              class="form-control"
+              formControlName="name"
+              placeholder="Enter client name"
+              [class.is-invalid]="invalid('name')"
+            />
+            <div class="invalid-feedback">Client name is required.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="b-email">
+              Email
+              <span class="text-danger">*</span>
+            </label>
+            <input
+              id="b-email"
+              type="email"
+              class="form-control"
+              formControlName="email"
+              placeholder="Enter email address"
+              [class.is-invalid]="invalid('email')"
+            />
+            <div class="invalid-feedback">Enter a valid email address.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="b-mobile">
+              Mobile / WhatsApp
+              <span class="text-danger">*</span>
+            </label>
+            <div class="input-group has-validation">
+              <span class="input-group-text">+91</span>
+              <input
+                id="b-mobile"
+                class="form-control"
+                formControlName="mobile"
+                maxlength="10"
+                appNumbersOnly
+                [decimals]="0"
+                placeholder="Enter 10-digit mobile number"
+                [class.is-invalid]="invalid('mobile')"
+              />
+              <div class="invalid-feedback">Enter a valid 10-digit mobile number.</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="b-for">Session for</label>
+            <ng-select
+              labelForId="b-for"
+              formControlName="sessionFor"
+              [items]="sessionFor"
+              [clearable]="false"
+              [searchable]="false"
+            />
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="b-first"
+                formControlName="firstSession"
+              />
+              <label class="form-check-label" for="b-first">First session with us</label>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="b-notes">Client's note</label>
+            <textarea
+              id="b-notes"
+              class="form-control"
+              rows="2"
+              formControlName="notes"
+              placeholder="Anything the client shared when booking"
+            ></textarea>
+          </div>
+        </div>
+      </admin-card>
+    </div>
+
+    <div class="col-lg-5">
+      <admin-card heading="Status and payment" icon="₹">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="b-status">Booking status</label>
+            <ng-select
+              labelForId="b-status"
+              formControlName="status"
+              [items]="statuses"
+              bindLabel="label"
+              bindValue="id"
+              [clearable]="false"
+              [searchable]="false"
+            />
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="b-pay">Payment</label>
+            <ng-select
+              labelForId="b-pay"
+              formControlName="paymentStatus"
+              [items]="payStatuses"
+              bindLabel="label"
+              bindValue="id"
+              [clearable]="false"
+              [searchable]="false"
+            />
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="b-amount">Fee</label>
+            <div class="input-group">
+              <span class="input-group-text">₹</span>
+              <input
+                id="b-amount"
+                class="form-control"
+                formControlName="amount"
+                appNumbersOnly
+                [decimals]="0"
+                [placeholder]="price() || 'Amount'"
+              />
+            </div>
+            <div class="form-text">Standard fee {{ formatInr(price()) }}</div>
+          </div>
+          @if (isPaid()) {
+            <div class="col-sm-6">
+              <label class="form-label" for="b-method">
+                Method
+                <span class="text-danger">*</span>
+              </label>
+              <ng-select
+                labelForId="b-method"
+                formControlName="paymentMethod"
+                [items]="methods"
+                bindLabel="label"
+                bindValue="value"
+                [searchable]="false"
+                placeholder="Choose method"
+                [class.is-invalid]="invalid('paymentMethod')"
+              />
+              @if (invalid('paymentMethod')) {
+                <div class="invalid-feedback d-block">Choose how it was paid.</div>
+              }
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="b-ref">Payment reference</label>
+              <input
+                id="b-ref"
+                class="form-control"
+                formControlName="paymentReference"
+                placeholder="Razorpay pay_… / UPI UTR"
+              />
+            </div>
+          }
+        </div>
+        @if (booking?.payment?.paidAt) {
+          <div card-footer>Paid {{ formatDateTime(booking!.payment.paidAt) }}</div>
+        }
+      </admin-card>
+
+      @if (booking) {
+        <admin-card heading="Contact client" icon="✉">
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-outline-primary" [href]="mailto()">Email confirmation</a>
+            <a
+              class="btn btn-sm btn-outline-success"
+              [href]="whatsapp()"
+              target="_blank"
+              rel="noopener"
+            >
+              WhatsApp
+            </a>
+            <a
+              class="btn btn-sm btn-outline-secondary"
+              [href]="'tel:+91' + form.controls.mobile.value"
+            >
+              Call
+            </a>
+            @if (booking.meetingLink) {
+              <a
+                class="btn btn-sm btn-outline-secondary"
+                [href]="booking.meetingLink"
+                target="_blank"
+                rel="noopener"
+              >
+                Join session
+              </a>
+            }
+          </div>
+          <div card-footer>
+            Booked {{ formatDateTime(booking.createdAt) }} via
+            {{ booking.source === 'admin' ? 'admin' : 'website' }}
+          </div>
+        </admin-card>
+      }
+
+      <admin-card heading="Private notes" subtitle="Only visible in the admin" icon="✎">
+        <textarea
+          class="form-control"
+          rows="4"
+          formControlName="adminNotes"
+          aria-label="Private notes"
+          placeholder="Scheduling and admin notes. Keep clinical notes in your secure records system."
+        ></textarea>
+      </admin-card>
+    </div>
+  </div>
+</form>
+
+<div class="border-top bg-white p-3 d-flex gap-2">
+  @if (booking) {
+    <button type="button" class="btn btn-outline-danger" (click)="remove()">Delete</button>
+  }
+  <button type="button" class="btn btn-outline-secondary ms-auto" (click)="offcanvas.dismiss()">
+    Cancel
+  </button>
+  <button type="submit" form="booking-form" class="btn btn-primary px-4">
+    {{ booking ? 'Save booking' : 'Add booking' }}
+  </button>
+</div>

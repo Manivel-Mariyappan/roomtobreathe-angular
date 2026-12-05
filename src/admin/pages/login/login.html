@@ -1,0 +1,81 @@
+<div class="min-vh-100 d-flex align-items-center justify-content-center p-3 page">
+  <form class="card shadow border-0 login" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <!-- calm evening sky with soft hills -->
+    <div class="band">
+      <svg viewBox="0 0 440 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <circle cx="352" cy="46" r="18" fill="#fde68a" opacity=".85" />
+        <path d="M0 150V108c40-14 80-22 130-12s90 22 140 8 100-30 170-14v60Z" fill="#24396a" />
+        <path d="M0 150v-22c60-18 120-10 180 4s130 10 260-12v30Z" fill="#1a2b52" />
+      </svg>
+      <div class="brand">
+        <img
+          src="assets/img/icon-512.png"
+          alt=""
+          style="object-fit: contain"
+          width="34"
+          height="34"
+        />
+        <span>Room to Breathe</span>
+      </div>
+    </div>
+    <div class="card-body p-4 px-md-5 pt-4">
+      <h1 class="h3 fw-bold mb-1">Admin portal</h1>
+      <p class="text-body-secondary mb-4">
+        Sign in to manage bookings, payments, availability and enquiries.
+      </p>
+
+      @if (error()) {
+        <div class="alert alert-danger py-2" role="alert">{{ error() }}</div>
+      }
+
+      <div class="mb-3">
+        <label class="form-label" for="username">Username</label>
+        <input
+          id="username"
+          placeholder="Enter your username"
+          class="form-control form-control-lg"
+          formControlName="username"
+          autocomplete="username"
+          autofocus
+          [class.is-invalid]="submitted() && form.controls.username.invalid"
+        />
+        <div class="invalid-feedback">Username is required.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-group input-group-lg has-validation">
+          <input
+            id="password"
+            placeholder="Enter your password"
+            class="form-control"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            [class.is-invalid]="submitted() && form.controls.password.invalid"
+          />
+          <button
+            type="button"
+            class="btn btn-outline-secondary d-flex align-items-center fs-6"
+            (click)="showPassword.set(!showPassword())"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            [title]="showPassword() ? 'Hide password' : 'Show password'"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+          <div class="invalid-feedback">Password is required.</div>
+        </div>
+      </div>
+      <button
+        class="btn btn-primary btn-lg w-100 fs-6 fw-semibold"
+        type="submit"
+        [disabled]="busy()"
+      >
+        @if (busy()) {
+          <span class="spinner-border spinner-border-sm me-2"></span>
+        }
+        Sign in
+      </button>
+      <a routerLink="/" class="d-block text-center mt-3 small">← Back to website</a>
+    </div>
+  </form>
+</div>

@@ -15,12 +15,14 @@ import { concernBySlug, serviceBySlug } from '../shared/util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConcernPage {
-  /** Bound from route data via withComponentInputBinding(). */
+  // from the route data
   readonly slug = input.required<string>();
   protected readonly c = computed(() => concernBySlug(this.slug()));
   protected readonly index = computed(() => CONCERNS.indexOf(this.c()));
   protected readonly rec = computed(() => serviceBySlug(this.c().service));
-  protected readonly related = computed(() => CONCERNS.filter((x) => x.slug !== this.slug()).slice(0, 4));
+  protected readonly related = computed(() =>
+    CONCERNS.filter((x) => x.slug !== this.slug()).slice(0, 4),
+  );
   private readonly seo = inject(SeoService);
 
   constructor() {
@@ -30,9 +32,19 @@ export class ConcernPage {
         path: `${c.slug}/`,
         title: `${c.name}: Online Therapy in Chennai`,
         description: `${c.lead} Confidential online therapy for ${c.name.toLowerCase()} with Room to Breathe, Chennai.`,
-        crumbs: [['Concerns', 'concerns/'], [c.name, `${c.slug}/`]],
-        schema: [{ '@context': 'https://schema.org', '@type': 'MedicalWebPage', name: c.name, url: `${SITE.url}/${c.slug}/`,
-                   about: { '@type': 'MedicalCondition', name: c.name } }],
+        crumbs: [
+          ['Concerns', 'concerns/'],
+          [c.name, `${c.slug}/`],
+        ],
+        schema: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'MedicalWebPage',
+            name: c.name,
+            url: `${SITE.url}/${c.slug}/`,
+            about: { '@type': 'MedicalCondition', name: c.name },
+          },
+        ],
       });
     });
   }

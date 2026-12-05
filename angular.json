@@ -26,13 +26,34 @@
             ],
             "styles": [
               "node_modules/bootstrap/dist/css/bootstrap.min.css",
-              "src/styles.css"
+              "src/styles.css",
+              {
+                "input": "node_modules/@ng-select/ng-select/themes/default.theme.css",
+                "bundleName": "admin",
+                "inject": false
+              },
+              {
+                "input": "node_modules/sweetalert2/dist/sweetalert2.min.css",
+                "bundleName": "admin",
+                "inject": false
+              },
+              {
+                "input": "src/admin/admin-styles.scss",
+                "bundleName": "admin",
+                "inject": false
+              }
             ],
             "server": "src/main.server.ts",
             "outputMode": "static",
             "security": {
               "allowedHosts": []
-            }
+            },
+            "allowedCommonJsDependencies": [
+              "sweetalert2"
+            ],
+            "polyfills": [
+              "@angular/localize/init"
+            ]
           },
           "configurations": {
             "production": {

@@ -1,0 +1,186 @@
+<admin-ui-only-note api="/api/availability" />
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="row g-3">
+    <div class="col-xl-8">
+      <admin-card
+        heading="Weekly schedule"
+        subtitle="Session start times in IST. Clients only see times that are free."
+        icon="▦"
+      >
+        <button
+          card-actions
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          (click)="copyMonday()"
+        >
+          Copy Monday to Tue–Fri
+        </button>
+        <div class="vstack gap-3" formGroupName="weekly">
+          @for (d of days; track d.key) {
+            <div class="row g-2 align-items-center">
+              <div class="col-md-3">
+                <label class="form-label mb-0 fw-semibold" [for]="'w-' + d.key">
+                  {{ d.label }}
+                </label>
+                <div class="small text-body-secondary">
+                  {{
+                    slotsOn(d.key)
+                      ? slotsOn(d.key) + (slotsOn(d.key) === 1 ? ' session' : ' sessions')
+                      : 'Closed'
+                  }}
+                </div>
+              </div>
+              <div class="col-md-9">
+                <ng-select
+                  [labelForId]="'w-' + d.key"
+                  [formControlName]="d.key"
+                  [items]="times"
+                  bindLabel="label"
+                  bindValue="id"
+                  [multiple]="true"
+                  [closeOnSelect]="false"
+                  [hideSelected]="true"
+                  placeholder="No sessions (closed)"
+                />
+              </div>
+            </div>
+          }
+        </div>
+        <div card-footer>
+          {{ weeklyCount() }} weekly sessions · leave at least the session length between start
+          times.
+        </div>
+      </admin-card>
+    </div>
+    <div class="col-xl-4">
+      <admin-card heading="Booking rules" icon="⚙" [required]="true">
+        <div class="vstack gap-3">
+          <div>
+            <label class="form-label" for="r-ahead">Show dates up to</label>
+            <div class="input-group has-validation">
+              <input
+                id="r-ahead"
+                class="form-control"
+                formControlName="daysAhead"
+                appNumbersOnly
+                [decimals]="0"
+                placeholder="21"
+                [class.is-invalid]="invalid('daysAhead')"
+              />
+              <span class="input-group-text">days ahead</span>
+              <div class="invalid-feedback">Enter 1 to 120 days.</div>
+            </div>
+          </div>
+          <div>
+            <label class="form-label" for="r-notice">Minimum notice</label>
+            <div class="input-group has-validation">
+              <input
+                id="r-notice"
+                class="form-control"
+                formControlName="minNoticeHours"
+                appNumbersOnly
+                [decimals]="0"
+                placeholder="24"
+                [class.is-invalid]="invalid('minNoticeHours')"
+              />
+              <span class="input-group-text">hours</span>
+              <div class="invalid-feedback">Enter 0 to 336 hours.</div>
+            </div>
+            <div class="form-text">Clients can't book closer than this to the session.</div>
+          </div>
+          <div>
+            <label class="form-label" for="r-hold">Hold an unpaid slot for</label>
+            <div class="input-group has-validation">
+              <input
+                id="r-hold"
+                class="form-control"
+                formControlName="holdMinutes"
+                appNumbersOnly
+                [decimals]="0"
+                placeholder="15"
+                [class.is-invalid]="invalid('holdMinutes')"
+              />
+              <span class="input-group-text">minutes</span>
+              <div class="invalid-feedback">Enter 5 to 1440 minutes.</div>
+            </div>
+            <div class="form-text">While the client is paying on Razorpay.</div>
+          </div>
+        </div>
+        <div card-footer>
+          Clients can choose from
+          <strong>{{ openSlots() }}</strong>
+          open slots with these settings.
+        </div>
+      </admin-card>
+
+      <admin-card
+        heading="Days off and holidays"
+        subtitle="No sessions can be booked on these days"
+        icon="✈"
+      >
+        <button
+          card-actions
+          type="button"
+          class="btn btn-sm btn-outline-primary text-nowrap"
+          (click)="addBlock()"
+        >
+          + Day off
+        </button>
+        <div formArrayName="blocked" class="vstack gap-2">
+          @for (row of form.controls.blocked.controls; track row; let i = $index) {
+            <div [formGroupName]="i" class="border rounded-3 p-2 bg-white">
+              <div class="row g-2">
+                <div class="col-12">
+                  <div class="input-group input-group-sm">
+                    <input
+                      class="form-control"
+                      formControlName="date"
+                      ngbDatepicker
+                      #dp="ngbDatepicker"
+                      [minDate]="minDate"
+                      placeholder="dd-mm-yyyy"
+                      readonly
+                      (click)="dp.toggle()"
+                      aria-label="Date"
+                      [class.is-invalid]="submitted() && row.controls.date.invalid"
+                    />
+                    <button
+                      class="btn btn-outline-secondary btn-calendar"
+                      type="button"
+                      (click)="dp.toggle()"
+                      aria-label="Open calendar"
+                    ></button>
+                  </div>
+                </div>
+                <div class="col">
+                  <input
+                    class="form-control form-control-sm"
+                    formControlName="reason"
+                    placeholder="Reason, e.g. Pongal"
+                    aria-label="Reason"
+                  />
+                </div>
+                <div class="col-auto">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    (click)="removeBlock(i)"
+                    aria-label="Remove day off"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <p class="text-body-secondary small mb-0">No upcoming days off.</p>
+          }
+        </div>
+      </admin-card>
+    </div>
+  </div>
+
+  <div class="sticky-save d-flex justify-content-end gap-2">
+    <button type="submit" class="btn btn-primary px-4">Save availability</button>
+  </div>
+</form>

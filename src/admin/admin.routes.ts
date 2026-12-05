@@ -1,0 +1,74 @@
+import { Routes } from '@angular/router';
+import { NgbDateParserFormatter, NgbOffcanvas } from '@ng-bootstrap/ng-bootstrap';
+import { provideSweetAlert2 } from '@sweetalert2/ngx-sweetalert2';
+import { adminStylesGuard } from './core/admin-styles';
+import { adminGuard } from './core/admin.guard';
+import { AdminAlerts } from './core/alerts.service';
+import { DmyDateFormatter } from './core/date-formatter';
+
+const page = (heading: string) => ({ title: `${heading} | Admin`, data: { heading } });
+
+// Lazy-loaded from app.routes.ts, so website visitors never download any of this.
+export const ADMIN_ROUTES: Routes = [
+  {
+    path: '',
+    canActivate: [adminStylesGuard],
+    // NgbOffcanvas is provided again here so the offcanvas forms can inject AdminAlerts
+    providers: [
+      provideSweetAlert2(),
+      AdminAlerts,
+      NgbOffcanvas,
+      { provide: NgbDateParserFormatter, useClass: DmyDateFormatter },
+    ],
+    children: [
+      {
+        path: 'login',
+        loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage),
+        title: 'Admin login | Room to Breathe',
+      },
+      {
+        path: '',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./layout/admin-shell').then((m) => m.AdminShell),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+          {
+            path: 'dashboard',
+            loadComponent: () =>
+              import('./pages/dashboard/dashboard-page').then((m) => m.DashboardPage),
+            ...page('Dashboard'),
+          },
+          {
+            path: 'bookings',
+            loadComponent: () =>
+              import('./pages/bookings/bookings-page').then((m) => m.BookingsPage),
+            ...page('Bookings'),
+          },
+          {
+            path: 'enquiries',
+            loadComponent: () =>
+              import('./pages/enquiries/enquiries-page').then((m) => m.EnquiriesPage),
+            ...page('Enquiries'),
+          },
+          {
+            path: 'availability',
+            loadComponent: () =>
+              import('./pages/availability/availability-page').then((m) => m.AvailabilityPage),
+            ...page('Availability'),
+          },
+          {
+            path: 'settings',
+            loadComponent: () =>
+              import('./pages/settings/settings-page').then((m) => m.SettingsPage),
+            ...page('Practice settings'),
+          },
+          {
+            path: 'users',
+            loadComponent: () => import('./pages/users/users-page').then((m) => m.UsersPage),
+            ...page('Admin users'),
+          },
+        ],
+      },
+    ],
+  },
+];

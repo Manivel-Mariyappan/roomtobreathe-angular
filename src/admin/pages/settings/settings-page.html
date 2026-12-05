@@ -1,0 +1,176 @@
+<admin-ui-only-note api="/api/settings" />
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="row g-3 mb-3">
+    <div class="col-xl-7">
+      <admin-card
+        class="h-100 mb-0"
+        heading="Online payments"
+        subtitle="Razorpay Checkout on the booking page"
+        icon="₹"
+      >
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="s-key">Razorpay Key ID</label>
+            <div class="input-group has-validation">
+              <input
+                id="s-key"
+                class="form-control font-monospace"
+                formControlName="razorpayKeyId"
+                placeholder="rzp_test_XXXXXXXXXXXXXX"
+                autocomplete="off"
+                [class.is-invalid]="invalid('razorpayKeyId')"
+              />
+              <span class="input-group-text">
+                @switch (mode()) {
+                  @case ('test') {
+                    <span class="badge text-bg-warning">Test mode</span>
+                  }
+                  @case ('live') {
+                    <span class="badge text-bg-danger">Live</span>
+                  }
+                  @default {
+                    <span class="badge text-bg-secondary">Off</span>
+                  }
+                }
+              </span>
+              <div class="invalid-feedback">A Key ID starts with rzp_test_ or rzp_live_.</div>
+            </div>
+            <div class="form-text">
+              Razorpay Dashboard → Account &amp; Settings → API Keys. Paste only the Key ID. Never
+              paste the Key Secret into the website.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="s-name">
+              Name on checkout
+              <span class="text-danger">*</span>
+            </label>
+            <input
+              id="s-name"
+              class="form-control"
+              formControlName="businessName"
+              placeholder="Room to Breathe"
+              [class.is-invalid]="invalid('businessName')"
+            />
+            <div class="invalid-feedback">
+              Enter the name shown on Razorpay (up to 40 characters).
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="s-color">
+              Checkout colour
+              <span class="text-danger">*</span>
+            </label>
+            <div class="input-group has-validation">
+              <input
+                type="color"
+                class="form-control form-control-color flex-grow-0"
+                style="width: 3rem"
+                formControlName="themeColor"
+                aria-label="Pick colour"
+              />
+              <input
+                id="s-color"
+                class="form-control font-monospace"
+                formControlName="themeColor"
+                placeholder="#1f3d33"
+                [class.is-invalid]="invalid('themeColor')"
+              />
+              <div class="invalid-feedback">Use a hex colour such as #1f3d33.</div>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="s-upi">UPI ID for manual payments</label>
+            <input
+              id="s-upi"
+              class="form-control"
+              formControlName="upiId"
+              placeholder="name@okbank"
+              [class.is-invalid]="invalid('upiId')"
+            />
+            <div class="invalid-feedback">Enter a UPI ID such as name&#64;okbank.</div>
+            <div class="form-text">
+              Shown to clients when online payment is off, with their booking reference.
+            </div>
+          </div>
+        </div>
+      </admin-card>
+    </div>
+    <div class="col-xl-5">
+      <div class="card border-0 shadow-sm payment-summary h-100">
+        <div class="card-body">
+          <h2 class="h6 text-white mb-3">How payment works now</h2>
+          @switch (mode()) {
+            @case ('test') {
+              <p class="small mb-2">
+                Clients see
+                <strong>Pay ₹2,000 and confirm</strong>
+                . Razorpay opens in
+                <strong>test mode</strong>
+                , so no real money is charged.
+              </p>
+              <p class="small text-body-secondary mb-0">
+                Test with UPI success&#64;razorpay or a Razorpay test card. Paid bookings arrive
+                here as Confirmed with the payment ID.
+              </p>
+            }
+            @case ('live') {
+              <p class="small mb-2">
+                <strong>Live key.</strong>
+                Real payments are taken in the browser.
+              </p>
+              <p class="small text-body-secondary mb-0">
+                Before launch the backend must create Razorpay orders and verify each payment
+                signature and webhook.
+              </p>
+            }
+            @default {
+              <p class="small mb-2">
+                Online payment is
+                <strong>off</strong>
+                . Bookings are saved as Awaiting payment.
+              </p>
+              <p class="small text-body-secondary mb-0">
+                Clients are shown the payment link or UPI ID. Mark the booking Paid here when the
+                money arrives.
+              </p>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <admin-card
+    heading="Data and backup"
+    subtitle="Bookings, enquiries, settings and users in this browser"
+    icon="⇪"
+  >
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-primary" (click)="exportData()">
+        Export JSON backup
+      </button>
+      <label class="btn btn-outline-primary mb-0">
+        Import JSON
+        <input
+          #file
+          type="file"
+          accept="application/json,.json"
+          hidden
+          (change)="importData(file)"
+        />
+      </label>
+      <button type="button" class="btn btn-outline-danger ms-auto" (click)="reset()">
+        Reset to demo data
+      </button>
+    </div>
+    <div card-footer>
+      {{ store.bookings().length }} bookings · {{ store.enquiries().length }} enquiries ·
+      {{ store.users().length }} users. The same JSON file can be imported into the backend later.
+    </div>
+  </admin-card>
+
+  <div class="sticky-save d-flex justify-content-end gap-2">
+    <button type="submit" class="btn btn-primary px-4">Save settings</button>
+  </div>
+</form>

@@ -13,25 +13,34 @@ npm run build        # static output in dist/roomtobreathe-angular/browser
 ```
 
 - **Admin:** open http://localhost:4200/admin.
-- **Demo sign-in:** `admin@roomtobreathe.in` / `Breathe@2026`. Change it under Admin → Settings.
+- **Demo sign-in:** username `admin`, password `Breathe@2026`. Change it under Admin → Admin users.
 
 ## Where things live
 
 | Path | What |
 |---|---|
 | `src/app/pages/` | Public pages |
-| `src/app/admin/` | Dashboard: login, overview, bookings, availability, enquiries, settings |
+| `src/admin/` | Admin portal (lazy loaded): login, dashboard, bookings, enquiries, availability, practice settings, admin users |
 | `src/app/shared/booking.*` | Booking wizard (store and Razorpay) |
 | `src/app/core/data-store.ts` | **Data contract.** `LocalJsonStore` (JSON + localStorage) today; swap in an API store later |
 | `src/app/core/razorpay.service.ts` | Razorpay Checkout loader |
 | `src/app/data/content.ts` | Site copy: services, concerns, FAQs, policies |
-| `public/data/*.json` | Seed data: settings (availability, payments, admin), demo bookings and enquiries |
+| `public/data/*.json` | Seed data: settings (availability, payments), demo bookings, enquiries, admin users |
 | `src/styles.css` | Theme (Bootstrap variables plus components) |
+
+## Admin portal
+
+The admin uses the same setup as the Adventure Addicted admin:
+
+- **Libraries:** ng-bootstrap (offcanvas forms, datepicker in dd-mm-yyyy), ng-select, ag-grid, and SweetAlert2 confirms and toasts.
+- **Shared pieces:** the `admin-card` component and the `appNumbersOnly` directive.
+- **Validation:** fields are marked once you press save, and a "Please check the form" alert appears.
+- **Theme:** Bootstrap variables on `html.rtb-portal` in `src/admin/admin-styles.scss`. They are built into a separate `admin.css` bundle that loads only on `/admin`, so the website's styles are never affected.
 
 ## Razorpay (test mode)
 
 1. Copy your Key ID (`rzp_test_…`) from Razorpay Dashboard → API Keys.
-2. Paste it in **Admin → Settings → Payments**, or in `public/data/settings.json` → `payments.razorpayKeyId`.
+2. Paste it in **Admin → Practice settings**, or in `public/data/settings.json` → `payments.razorpayKeyId`.
 3. Pay with UPI `success@razorpay` or a Razorpay test card.
 
 Never put the Key Secret in this project.

@@ -11,7 +11,19 @@ import { inr } from '../shared/util';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Art, Breathing, Icon, Reveal, ConcernTiles, CrisisBox, CtaBand, FaqList, ServiceCards, Steps],
+  imports: [
+    RouterLink,
+    Art,
+    Breathing,
+    Icon,
+    Reveal,
+    ConcernTiles,
+    CrisisBox,
+    CtaBand,
+    FaqList,
+    ServiceCards,
+    Steps,
+  ],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -21,9 +33,11 @@ export class Home {
   protected readonly inr = inr;
   constructor() {
     inject(SeoService).set({
-      home: true, path: '',
+      home: true,
+      path: '',
       title: 'Online Therapy in Chennai | Room to Breathe',
-      description: 'Confidential online therapy from Chennai for anxiety, depression, relationships, children & teens, work stress and grief. Book individual or couple sessions from ₹1,500.',
+      description:
+        'Confidential online therapy from Chennai for anxiety, depression, relationships, children & teens, work stress and grief. Book individual or couple sessions from ₹1,500.',
     });
   }
 }

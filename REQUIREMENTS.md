@@ -87,16 +87,44 @@
 - `robots.txt` blocks `/admin`. Preview deploys are marked `noindex`.
 - **To do:** generate `sitemap.xml` at build time, and set up Google Search Console and a Google Business Profile.
 
-## 5. Practice dashboard (`/admin`)
+## 5. Admin portal (`/admin`)
 
-| Area | Requirements (built) |
+**Stack:** the same as the Adventure Addicted admin.
+
+- **Libraries:**
+  - ng-bootstrap: offcanvas forms and a datepicker (dd-mm-yyyy)
+  - ng-select: dropdowns and multi-selects
+  - ag-grid: lists with sorting, filters and pagination
+  - SweetAlert2: confirms, errors and toasts
+- **Shared pieces:**
+  - `admin-card` layout
+  - `appNumbersOnly` inputs
+- **Theme:** Bootstrap variables scoped to `html.rtb-portal`, loaded as a separate `admin.css` only on `/admin`.
+
+**Validation pattern (every form):**
+
+- Required fields have a red asterisk.
+- Fields are highlighted after the first save attempt.
+- A "Please check the form" alert lists what's needed.
+- Updates and deletes need confirmation; success shows a toast or alert.
+- **Formats:**
+  - Mobile numbers: 10 digits, typed with a +91 prefix.
+  - Email: valid format.
+  - Video links: must start with https://.
+  - Razorpay key: `rzp_test_` / `rzp_live_`.
+  - UPI ID: `name@bank`.
+  - Passwords: at least 8 characters and confirmed.
+
+| Screen | Built |
 |---|---|
-| **Sign-in** | Email and password. Session lasts 8 hours (per tab). Locks for 1 minute after 5 failed attempts. Admin pages are hidden from search. |
-| **Overview** | KPI tiles: sessions in the next 7 days with open slots left, this month's paid revenue, awaiting payment (count and ₹), new enquiries. Coming-up list with a *Join* button for today's sessions. New enquiries. Sessions-per-week chart (9 weeks) and by-service chart, each with a table view. |
-| **Bookings** | Search by name, email, phone, booking ID or payment ID. Filter by date range (upcoming, today, past, all), status and service. Paginated list that works on mobile. Detail drawer to edit the service, date and time (reschedule, with clash and blocked-day warnings), video link, booking status (Awaiting payment, Confirmed, Completed, Cancelled, No-show), payment (Unpaid, Paid, Refunded, plus method and reference), client details and private admin notes. One-click **Email client** (pre-written confirmation), **WhatsApp**, **Call**, **Join session**. Add bookings manually (phone or WhatsApp bookings). Delete with confirmation. **Export CSV** for accounts. |
-| **Availability** | Weekly start times per day (add or remove; copy Monday to weekdays). Booking rules: days ahead, minimum notice, unpaid-slot hold time. Days off and holidays, with a warning when existing bookings fall on that day. Live count of open slots. Save or discard. |
-| **Enquiries** | Inbox, New, Replied, Archived, All. Reply by email (pre-filled, which also marks it replied), mark replied, archive, restore, delete. Unread count in the menu. |
-| **Settings** | Razorpay Key ID with a test/live indicator. UPI ID. Name shown on checkout. Change admin email and password. **Export JSON backup / Import JSON / Reset to demo data.** |
+| **Login** | Username and password. Session per tab. Locks for 1 minute after 5 failed attempts. `noindex`. |
+| **Shell** | Navy sidebar grouped into Overview, Practice and Settings, with counts for unpaid bookings and new enquiries. Sticky top bar with the page title. Offcanvas menu on mobile. Lock admin (with confirm). |
+| **Dashboard** | Period filter (this month, 30 days, 90 days, all time). Money KPIs: session value, collected, outstanding, refunded. Count KPIs: next 7 days, open slots, payments pending, new enquiries, completed, no-shows. **Needs attention:** today's sessions, sessions without a video link, expired unpaid holds, enquiries older than a day. Sessions-per-week and revenue-by-service charts, each with a table for screen readers. Coming-up list. |
+| **Bookings** | ag-grid with date and status filters (with counts), quick search, CSV export, "Delete demo bookings", and a *Done* button to complete past sessions. **Offcanvas form:**<br>• Session card: service, date (blocked days greyed out), time (booked times disabled), video link<br>• Client card: name, email, +91 mobile, session for, first-session switch, client note<br>• Status and payment card: status, paid/unpaid/refunded, fee, method, reference<br>• Contact card: pre-written confirmation email, WhatsApp, call, join session<br>• Private notes<br>Clash and blocked-day checks. Delete with confirm. |
+| **Enquiries** | ag-grid with Inbox, New, Replied, Archived filters. Offcanvas with the message, contact details, reply by email and a status selector. Delete with confirm. |
+| **Availability** | Weekly start times per day as multi-select chips (15-minute steps), with "Copy Monday to Tue–Fri". Booking rules: days ahead, minimum notice, unpaid hold, each range-checked. Days off with the datepicker and a reason. Live open-slot count. Warns when existing bookings fall on a day off. |
+| **Practice settings** | Razorpay Key ID with a Test/Live/Off badge, a "How payment works now" panel, checkout name and colour, UPI ID. Data: export JSON backup, import JSON, reset to demo data. |
+| **Admin users** | ag-grid with search and a "show inactive" switch. Roles: Owner, Therapist, Front desk. Add or edit in an offcanvas form (unique username, password and confirm). Soft delete and re-activate. You can't delete yourself or the last Owner. |
 
 ## 6. Non-functional requirements
 
@@ -156,7 +184,7 @@ The front end already talks to one `DataStore` interface (`src/app/core/data-sto
 - [ ] `SITE.formEndpoint` for email notifications (Formspree or Web3Forms)
 - [ ] Legal review of the privacy and booking policies (DPDP Act 2023)
 - [ ] Replace the demo seed data: empty `public/data/bookings.json` and `enquiries.json` before launch
-- [ ] Change the admin password. Better: Phase 2 authentication.
+- [ ] Change the admin password (Admin users). Better: Phase 2 authentication.
 - [ ] Domain: point www.roomtobreathe.in to the new host; keep `_redirects` or route redirects for old URLs
 - [ ] Google Search Console, sitemap, Google Business Profile, analytics (privacy-friendly, with consent)
 
@@ -165,5 +193,5 @@ The front end already talks to one `DataStore` interface (`src/app/core/data-sto
 - [x] All Wix URLs resolve to equivalent pages; old booking-calendar links redirect to on-site booking.
 - [x] Booking works end to end. Booked slots disappear from availability. A clash produces a friendly message. Razorpay Checkout opens with a test key.
 - [x] Contact enquiries appear in the dashboard.
-- [x] The dashboard guards every admin route, and every admin feature listed in section 5 works on desktop and mobile.
+- [x] The admin guards every route, and every screen listed in section 5 works on desktop and mobile with the validation rules above.
 - [x] The production build passes with 23 prerendered routes and no console errors in an automated browser test.

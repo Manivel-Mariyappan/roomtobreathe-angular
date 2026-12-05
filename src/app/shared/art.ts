@@ -7,16 +7,17 @@ const PALETTES = [
   ['#e9f0e8', '#d7e3d8', '#c27455', '#1f6450', '#0a3a2d', '#4f8b74'],
 ];
 
-/** Abstract landscape illustration (pure SVG, no image request). */
 @Component({
   selector: 'app-art',
-  template: `
-    <div class="art" [class.wide]="wide()">
-      <span [innerHTML]="svg()"></span>
-      @if (captionTitle()) {
-        <div class="art-caption"><strong>{{ captionTitle() }}</strong>{{ captionText() }}</div>
-      }
-    </div>`,
+  template: ` <div class="art" [class.wide]="wide()">
+    <span [innerHTML]="svg()"></span>
+    @if (captionTitle()) {
+      <div class="art-caption">
+        <strong>{{ captionTitle() }}</strong
+        >{{ captionText() }}
+      </div>
+    }
+  </div>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Art {
@@ -29,8 +30,10 @@ export class Art {
     const v = this.variant() % 3;
     const [a, b, sun, h1, h2, leaf] = PALETTES[v];
     const id = `rtb-g${v}`;
-    const cx = 270 - v * 60, cy = 150 + v * 20;
-    return this.sanitizer.bypassSecurityTrustHtml(`<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    const cx = 270 - v * 60,
+      cy = 150 + v * 20;
+    return this.sanitizer
+      .bypassSecurityTrustHtml(`<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
 <rect width="400" height="500" fill="url(#${id})"/><circle cx="${cx}" cy="${cy}" r="70" fill="${sun}" opacity=".9"/>
 <circle cx="${cx}" cy="${cy}" r="105" fill="none" stroke="${sun}" stroke-opacity=".25"/>

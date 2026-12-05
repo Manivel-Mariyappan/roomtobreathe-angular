@@ -21,25 +21,36 @@ export class Header {
   private closeTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
-      this.menuOpen.set(false);
-      this.openDropdown.set(null);
-    });
+    inject(Router)
+      .events.pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe(() => {
+        this.menuOpen.set(false);
+        this.openDropdown.set(null);
+      });
   }
 
   @HostListener('window:scroll')
-  onScroll() { this.scrolled.set(window.scrollY > 8); }
+  onScroll() {
+    this.scrolled.set(window.scrollY > 8);
+  }
 
   @HostListener('document:keydown.escape')
-  onEscape() { this.openDropdown.set(null); this.menuOpen.set(false); }
+  onEscape() {
+    this.openDropdown.set(null);
+    this.menuOpen.set(false);
+  }
 
   protected toggle(name: 'services' | 'concerns') {
     this.openDropdown.update((cur) => (cur === name ? null : name));
   }
   protected hoverOpen(name: 'services' | 'concerns') {
-    if (window.matchMedia('(hover: hover) and (min-width: 1200px)').matches) { clearTimeout(this.closeTimer); this.openDropdown.set(name); }
+    if (window.matchMedia('(hover: hover) and (min-width: 1200px)').matches) {
+      clearTimeout(this.closeTimer);
+      this.openDropdown.set(name);
+    }
   }
   protected hoverClose() {
-    if (window.matchMedia('(hover: hover) and (min-width: 1200px)').matches) this.closeTimer = setTimeout(() => this.openDropdown.set(null), 160);
+    if (window.matchMedia('(hover: hover) and (min-width: 1200px)').matches)
+      this.closeTimer = setTimeout(() => this.openDropdown.set(null), 160);
   }
 }
