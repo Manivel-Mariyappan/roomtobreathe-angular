@@ -41,6 +41,7 @@ export abstract class DataStore {
   abstract deleteEnquiry(id: string): Promise<void>;
   abstract saveSettings(s: StoreSettings): Promise<void>;
   abstract upsertUser(u: AdminUser): Promise<void>;
+  abstract restoreDemoLogin(): Promise<void>;
   abstract saveService(svc: Service, previousSlug?: string): Promise<void>;
   abstract saveTherapist(t: Therapist): Promise<void>;
   abstract exportJson(): string;
@@ -54,6 +55,12 @@ const bySlotTime = (x: BookingRecord, y: BookingRecord) =>
   (x.date + x.time).localeCompare(y.date + y.time);
 const byOrder = <T extends { order: number }>(list: T[]) =>
   [...list].sort((a, b) => a.order - b.order);
+
+// seed accounts replace saved ones with the same username; everyone else is kept
+function mergeUsers(saved: AdminUser[], seed: AdminUser[]): AdminUser[] {
+  const names = new Set(seed.map((u) => u.username.toLowerCase()));
+  return [...saved.filter((u) => !names.has(u.username.toLowerCase())), ...seed];
+}
 
 // Brings older saves up to date. Version 1 had one weekly timetable and no services,
 // therapists or session modes, so that timetable becomes the lead therapist's.
@@ -112,8 +119,10 @@ export class LocalJsonStore extends DataStore {
     const saved = this.read();
     if (saved) {
       // data saved before admin users existed: add the seed users
-      if (!Array.isArray(saved.users))
-        saved.users = await firstValueFrom(this.http.get<AdminUser[]>('data/users.json'));
+      // no users saved, or nobody left who can sign in as owner: bring back the seed accounts
+      const canSignIn =
+        Array.isArray(saved.users) && saved.users.some((u) => u.active && u.role === 'Owner');
+      if (!canSignIn) saved.users = mergeUsers(saved.users ?? [], await this.seedUsers());
       this.data.set(saved.version === VERSION ? saved : upgrade(saved));
       this.persist();
       return;
@@ -281,6 +290,17 @@ export class LocalJsonStore extends DataStore {
         ? s.therapists.map((x) => (x.id === t.id ? t : x))
         : [...s.therapists, t],
     }));
+  }
+
+  // Phase 1 only: put the seed accounts back as they ship (password included)
+  async restoreDemoLogin() {
+    await this.need();
+    const seed = await this.seedUsers();
+    this.mutate((s) => ({ ...s, users: mergeUsers(s.users, seed) }));
+  }
+
+  private seedUsers() {
+    return firstValueFrom(this.http.get<AdminUser[]>('data/users.json'));
   }
 
   exportJson(): string {

@@ -75,7 +75,12 @@
         }
         Sign in
       </button>
-      <a routerLink="/" class="d-block text-center mt-3 small">← Back to website</a>
+      <div class="d-flex justify-content-between flex-wrap gap-2 mt-3 small">
+        <a routerLink="/">← Back to website</a>
+        <button type="button" class="btn btn-link btn-sm p-0" (click)="restoreDemo()">
+          Can't sign in? Restore demo login
+        </button>
+      </div>
     </div>
   </form>
 </div>

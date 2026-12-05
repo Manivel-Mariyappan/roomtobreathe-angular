@@ -22,7 +22,11 @@ export class AdminAuthService {
     await this.store.load();
     const name = username.trim().toLowerCase();
     const user = this.store.users().find((u) => u.username.toLowerCase() === name);
-    const passwordOk = !!user && (await sha256Hex(password)) === user.passwordSha256;
+    // pasted passwords often carry a stray space at either end
+    const tries = [...new Set([password, password.trim()])];
+    let passwordOk = false;
+    for (const pw of tries)
+      if (user && (await sha256Hex(pw)) === user.passwordSha256) passwordOk = true;
     if (!user || !passwordOk) return 'Incorrect username or password.';
     if (!user.active) return 'This account is disabled. Ask the owner to activate it.';
     await this.store.upsertUser({ ...user, lastLogin: new Date().toISOString() });

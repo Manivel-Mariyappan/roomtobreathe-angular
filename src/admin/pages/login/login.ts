@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Meta } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
+import { DataStore } from '../../../app/core/data-store';
 import { AdminAuthService } from '../../core/admin-auth.service';
+import { AdminAlerts } from '../../core/alerts.service';
 
 @Component({
   selector: 'app-admin-login',
@@ -15,6 +17,8 @@ export class LoginPage {
   private readonly auth = inject(AdminAuthService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
+  private readonly store = inject(DataStore);
+  private readonly alerts = inject(AdminAlerts);
 
   readonly next = input<string>();
   readonly error = signal('');
@@ -31,6 +35,23 @@ export class LoginPage {
   constructor() {
     inject(Meta).updateTag({ name: 'robots', content: 'noindex' });
     if (this.auth.unlocked()) void this.router.navigateByUrl('/admin');
+  }
+
+  // Demo data lives in this browser, so a changed or disabled admin account can lock you out.
+  // Remove this once sign-in moves to the backend.
+  async restoreDemo(): Promise<void> {
+    if (
+      !(await this.alerts.confirm(
+        'Restore the demo sign-in?',
+        'The demo accounts (admin and frontdesk) are reset to the password in the README. Bookings and other data are not touched.',
+        'Yes, restore',
+      ))
+    )
+      return;
+    await this.store.restoreDemoLogin();
+    this.attempts = 0;
+    this.error.set('');
+    void this.alerts.toast('Demo sign-in restored');
   }
 
   async submit(): Promise<void> {
