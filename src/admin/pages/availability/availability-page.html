@@ -1,9 +1,37 @@
 <admin-ui-only-note api="/api/availability" />
+<div class="card mb-3">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <label class="form-label fw-semibold mb-0" for="a-who">Hours for</label>
+    <div class="flex-grow-1" style="max-width: 26rem">
+      <ng-select
+        labelForId="a-who"
+        [formControl]="who"
+        [items]="therapists()"
+        bindLabel="name"
+        bindValue="id"
+        [clearable]="false"
+        (change)="switchTherapist($event?.id ?? null)"
+      >
+        <ng-template ng-option-tmp let-item="item">
+          {{ item.name }}
+          <span class="small text-body-secondary">· {{ item.role }}</span>
+          @if (!item.active) {
+            <span class="badge text-bg-secondary ms-1">Inactive</span>
+          }
+        </ng-template>
+      </ng-select>
+    </div>
+    <span class="small text-body-secondary">
+      Each therapist has their own weekly hours and days off. Booking rules and practice closures
+      apply to everyone.
+    </span>
+  </div>
+</div>
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <div class="row g-3">
     <div class="col-xl-8">
       <admin-card
-        heading="Weekly schedule"
+        [heading]="'Weekly hours · ' + (therapist()?.name ?? '')"
         subtitle="Session start times in IST. Clients only see times that are free."
         icon="▦"
       >
@@ -49,6 +77,65 @@
         <div card-footer>
           {{ weeklyCount() }} weekly sessions · leave at least the session length between start
           times.
+        </div>
+      </admin-card>
+
+      <admin-card
+        [heading]="'Days off · ' + (therapist()?.name ?? '')"
+        subtitle="Leave, training days: only this therapist is unavailable"
+        icon="☾"
+      >
+        <button
+          card-actions
+          type="button"
+          class="btn btn-sm btn-outline-primary text-nowrap"
+          (click)="addBlock('daysOff')"
+        >
+          + Day off
+        </button>
+        <div formArrayName="daysOff" class="row g-2">
+          @for (row of form.controls.daysOff.controls; track row; let i = $index) {
+            <div [formGroupName]="i" class="col-md-6">
+              <div class="border rounded-3 p-2 bg-white d-flex gap-2">
+                <div class="input-group input-group-sm" style="max-width: 11rem">
+                  <input
+                    class="form-control"
+                    formControlName="date"
+                    ngbDatepicker
+                    #dpo="ngbDatepicker"
+                    [minDate]="minDate"
+                    placeholder="dd-mm-yyyy"
+                    readonly
+                    (click)="dpo.toggle()"
+                    aria-label="Date"
+                    [class.is-invalid]="submitted() && row.controls.date.invalid"
+                  />
+                  <button
+                    class="btn btn-outline-secondary btn-calendar"
+                    type="button"
+                    (click)="dpo.toggle()"
+                    aria-label="Open calendar"
+                  ></button>
+                </div>
+                <input
+                  class="form-control form-control-sm"
+                  formControlName="reason"
+                  placeholder="Reason, e.g. Leave"
+                  aria-label="Reason"
+                />
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="removeBlock(i, 'daysOff')"
+                  aria-label="Remove day off"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <p class="text-body-secondary small mb-0">No upcoming days off.</p>
+          }
         </div>
       </admin-card>
     </div>
@@ -109,13 +196,13 @@
         <div card-footer>
           Clients can choose from
           <strong>{{ openSlots() }}</strong>
-          open slots with these settings.
+          open slots with {{ therapist()?.name }}.
         </div>
       </admin-card>
 
       <admin-card
-        heading="Days off and holidays"
-        subtitle="No sessions can be booked on these days"
+        heading="Practice closures"
+        subtitle="Holidays: no one can be booked on these days"
         icon="✈"
       >
         <button
@@ -124,7 +211,7 @@
           class="btn btn-sm btn-outline-primary text-nowrap"
           (click)="addBlock()"
         >
-          + Day off
+          + Closure
         </button>
         <div formArrayName="blocked" class="vstack gap-2">
           @for (row of form.controls.blocked.controls; track row; let i = $index) {
@@ -173,7 +260,7 @@
               </div>
             </div>
           } @empty {
-            <p class="text-body-secondary small mb-0">No upcoming days off.</p>
+            <p class="text-body-secondary small mb-0">No upcoming closures.</p>
           }
         </div>
       </admin-card>

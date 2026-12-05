@@ -2,16 +2,7 @@
   "availability": {
     "daysAhead": 21,
     "minNoticeHours": 24,
-    "holdMinutes": 15,
-    "weekly": {
-      "mon": ["10:00", "11:30", "14:00", "15:30", "17:00", "18:30"],
-      "tue": ["10:00", "11:30", "14:00", "15:30", "17:00", "18:30"],
-      "wed": ["10:00", "11:30", "14:00", "15:30", "17:00", "18:30"],
-      "thu": ["10:00", "11:30", "14:00", "15:30", "17:00", "18:30"],
-      "fri": ["10:00", "11:30", "14:00", "15:30", "17:00", "18:30"],
-      "sat": ["10:00", "11:30", "13:00"],
-      "sun": []
-    }
+    "holdMinutes": 15
   },
   "blocked": [
     {
@@ -23,6 +14,12 @@
       "reason": "Pongal"
     }
   ],
+  "inPerson": {
+    "location": "Chennai",
+    "address": "",
+    "mapUrl": "",
+    "note": "The full address is shared with your booking confirmation."
+  },
   "payments": {
     "razorpayKeyId": "",
     "upiId": "",

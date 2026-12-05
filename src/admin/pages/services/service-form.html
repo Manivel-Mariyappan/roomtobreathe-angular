@@ -1,0 +1,286 @@
+<div class="offcanvas-header border-bottom bg-white">
+  <h2 class="offcanvas-title h5 mb-0" id="service-form-title">
+    {{ service ? 'Edit service' : 'Add service' }}
+  </h2>
+  <button type="button" class="btn-close" aria-label="Close" (click)="offcanvas.dismiss()"></button>
+</div>
+
+<form
+  class="offcanvas-body bg-body-tertiary"
+  [formGroup]="form"
+  (ngSubmit)="save()"
+  id="service-form"
+  novalidate
+>
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <admin-card heading="Card" subtitle="What the service card shows" icon="▣" [required]="true">
+        <div class="row g-3">
+          <div class="col-md-7">
+            <label class="form-label" for="sv-name">
+              Name
+              <span class="text-danger">*</span>
+            </label>
+            <input
+              id="sv-name"
+              class="form-control"
+              formControlName="name"
+              placeholder="e.g. Family Therapy"
+              [class.is-invalid]="invalid('name')"
+            />
+            <div class="invalid-feedback">Name is required (up to 60 characters).</div>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="sv-icon">Icon</label>
+            <ng-select
+              labelForId="sv-icon"
+              formControlName="icon"
+              [items]="icons"
+              bindLabel="label"
+              bindValue="id"
+              [clearable]="false"
+            />
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="sv-slug">
+              Web address
+              <span class="text-danger">*</span>
+            </label>
+            <div class="input-group has-validation">
+              <span class="input-group-text small">/service-page/</span>
+              <input
+                id="sv-slug"
+                class="form-control"
+                formControlName="slug"
+                placeholder="family-therapy"
+                (input)="onSlugInput()"
+                [class.is-invalid]="invalid('slug')"
+              />
+              <div class="invalid-feedback">
+                Lowercase letters, numbers and single hyphens, e.g. family-therapy.
+              </div>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="sv-short">
+              Short description
+              <span class="text-danger">*</span>
+            </label>
+            <textarea
+              id="sv-short"
+              class="form-control"
+              rows="2"
+              formControlName="short"
+              placeholder="One sentence under the name"
+              [class.is-invalid]="invalid('short')"
+            ></textarea>
+            <div class="invalid-feedback">Required, up to 200 characters.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="sv-price">
+              Fee
+              <span class="text-danger">*</span>
+            </label>
+            <div class="input-group has-validation">
+              <span class="input-group-text">₹</span>
+              <input
+                id="sv-price"
+                class="form-control"
+                formControlName="price"
+                appNumbersOnly
+                [decimals]="0"
+                placeholder="2000"
+                [class.is-invalid]="invalid('price')"
+              />
+              <div class="invalid-feedback">Enter the fee in rupees.</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="sv-min">
+              Length
+              <span class="text-danger">*</span>
+            </label>
+            <div class="input-group has-validation">
+              <input
+                id="sv-min"
+                class="form-control"
+                formControlName="minutes"
+                appNumbersOnly
+                [decimals]="0"
+                placeholder="60"
+                [class.is-invalid]="invalid('minutes')"
+              />
+              <span class="input-group-text">minutes</span>
+              <div class="invalid-feedback">15 to 240 minutes.</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="sv-badge">Badge</label>
+            <input
+              id="sv-badge"
+              class="form-control"
+              formControlName="badge"
+              placeholder="e.g. Recommended start"
+              [class.is-invalid]="invalid('badge')"
+            />
+            <div class="invalid-feedback">Up to 30 characters.</div>
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="sv-featured"
+                formControlName="featured"
+              />
+              <label class="form-check-label" for="sv-featured">Featured (highlighted card)</label>
+            </div>
+          </div>
+        </div>
+      </admin-card>
+
+      <admin-card heading="Format" subtitle="How clients can attend" icon="⇄" [required]="true">
+        <div formGroupName="modes" class="d-flex flex-wrap gap-4">
+          @for (m of modes; track m.id) {
+            <div class="form-check mb-0">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                [id]="'sv-mode-' + m.id"
+                [formControlName]="m.id"
+                [class.is-invalid]="modesInvalid()"
+              />
+              <label class="form-check-label" [for]="'sv-mode-' + m.id">{{ m.label }}</label>
+            </div>
+          }
+        </div>
+        @if (modesInvalid()) {
+          <div class="invalid-feedback d-block">Choose at least one format.</div>
+        }
+        <div class="form-text">
+          Clients choose the format when booking. Only therapists who offer it are shown.
+        </div>
+      </admin-card>
+
+      <admin-card heading="Card points" subtitle="Up to 6 short ticks on the card" icon="✓">
+        <button
+          card-actions
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          (click)="addPoint()"
+          [disabled]="points.length >= 6"
+        >
+          + Point
+        </button>
+        <div formArrayName="points" class="vstack gap-2">
+          @for (p of points.controls; track p; let i = $index) {
+            <div class="input-group input-group-sm has-validation">
+              <span class="input-group-text">{{ i + 1 }}</span>
+              <input
+                class="form-control"
+                [formControlName]="i"
+                placeholder="e.g. Tailored to your goals and pace"
+                [attr.aria-label]="'Point ' + (i + 1)"
+                [class.is-invalid]="pointInvalid(i)"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                (click)="removePoint(i)"
+                [attr.aria-label]="'Remove point ' + (i + 1)"
+              >
+                ✕
+              </button>
+              <div class="invalid-feedback">
+                Write the point (up to 60 characters) or remove it.
+              </div>
+            </div>
+          } @empty {
+            <p class="small text-danger mb-0">Add at least one point.</p>
+          }
+        </div>
+      </admin-card>
+    </div>
+
+    <div class="col-lg-6">
+      <admin-card heading="Service page" subtitle="The page behind Learn more" icon="¶">
+        <div class="vstack gap-3">
+          <div>
+            <label class="form-label" for="sv-desc">
+              Description
+              <span class="text-danger">*</span>
+            </label>
+            <textarea
+              id="sv-desc"
+              class="form-control"
+              rows="8"
+              formControlName="description"
+              [class.is-invalid]="invalid('description')"
+            ></textarea>
+            <div class="invalid-feedback">A description is required.</div>
+            <div class="form-text">Leave an empty line between paragraphs.</div>
+          </div>
+          <div>
+            <label class="form-label" for="sv-for">This may be right for you if…</label>
+            <textarea
+              id="sv-for"
+              class="form-control"
+              rows="4"
+              formControlName="forWhom"
+              placeholder="One per line"
+            ></textarea>
+          </div>
+          <div>
+            <label class="form-label" for="sv-closing">Closing line</label>
+            <input
+              id="sv-closing"
+              class="form-control"
+              formControlName="closing"
+              [class.is-invalid]="invalid('closing')"
+            />
+            <div class="invalid-feedback">Up to 200 characters.</div>
+          </div>
+        </div>
+      </admin-card>
+
+      <admin-card heading="Visibility" icon="◐">
+        <div class="row g-3 align-items-end">
+          <div class="col-sm-5">
+            <label class="form-label" for="sv-order">Position</label>
+            <input
+              id="sv-order"
+              class="form-control"
+              formControlName="order"
+              appNumbersOnly
+              [decimals]="0"
+              [class.is-invalid]="invalid('order')"
+            />
+            <div class="invalid-feedback">1 or more.</div>
+          </div>
+          <div class="col-sm-7">
+            <div class="form-check form-switch mb-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="sv-active"
+                formControlName="active"
+              />
+              <label class="form-check-label" for="sv-active">Show on the website</label>
+            </div>
+          </div>
+        </div>
+      </admin-card>
+    </div>
+  </div>
+</form>
+
+<div class="border-top bg-white p-3 d-flex gap-2">
+  <button type="button" class="btn btn-outline-secondary ms-auto" (click)="offcanvas.dismiss()">
+    Cancel
+  </button>
+  <button type="submit" form="service-form" class="btn btn-primary px-4">
+    {{ service ? 'Save service' : 'Add service' }}
+  </button>
+</div>

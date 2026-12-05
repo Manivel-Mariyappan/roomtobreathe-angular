@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BOOKING_POLICY, SERVICES } from '../data/content';
+import { BOOKING_POLICY, MODE_LABELS } from '../data/content';
+import { Catalog } from '../core/catalog';
 import { SeoService } from '../core/seo.service';
 import { BookingWizard } from '../shared/booking';
 import { Icon } from '../shared/icon';
@@ -15,7 +16,7 @@ import { inr } from '../shared/util';
       [crumbs]="[['Book a session', 'book-online']]"
       eyebrow="Services & booking"
       heading="Book your session online"
-      lead="Choose a session, pick a time that suits you and confirm in a few minutes. All sessions are held online."
+      [lead]="lead()"
     />
     <section class="section pt-5">
       <div class="container" style="max-width:920px">
@@ -40,13 +41,13 @@ import { inr } from '../shared/util';
               <thead>
                 <tr>
                   <th scope="col"><span class="visually-hidden">Feature</span></th>
-                  @for (s of services; track s.slug) {
+                  @for (s of services(); track s.slug) {
                     <th scope="col">{{ s.name }}</th>
                   }
                 </tr>
               </thead>
               <tbody>
-                @for (r of rows; track r[0]) {
+                @for (r of rows(); track r[0]) {
                   <tr>
                     <th scope="row">{{ r[0] }}</th>
                     @for (x of r.slice(1); track $index) {
@@ -85,32 +86,40 @@ import { inr } from '../shared/util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookPage {
-  protected readonly services = SERVICES;
+  private readonly catalog = inject(Catalog);
+  protected readonly services = this.catalog.services;
+  protected readonly lead = computed(() =>
+    this.catalog.offersInPerson()
+      ? `Choose a session, pick online or in person (${this.catalog.inPerson().location}), and a time that suits you. It takes a few minutes.`
+      : 'Choose a session, pick a time that suits you and confirm in a few minutes. All sessions are held online.',
+  );
   protected readonly policy = BOOKING_POLICY.map((p) => ({ q: p.title, a: [p.text] }));
-  protected readonly rows = [
-    [
-      "Who it's for",
-      'You, one-to-one',
-      'You and your partner',
-      'Anyone wanting a focused first step',
-    ],
-    ['Length', '60 minutes', '60 minutes', '30 minutes'],
-    ['Fee', inr(2000), inr(3000), inr(1500)],
-    ['Format', 'Online video', 'Online video, both partners', 'Online video'],
-    [
-      'Best for',
-      'Ongoing support & deeper work',
-      'Communication, conflict, trust',
-      'Clarity on one concern or next steps',
-    ],
-  ];
+  protected readonly rows = computed(() => {
+    const list = this.services();
+    return [
+      ['In short', ...list.map((s) => s.short)],
+      ['Length', ...list.map((s) => `${s.minutes} minutes`)],
+      ['Fee', ...list.map((s) => inr(s.price))],
+      ['Format', ...list.map((s) => s.modes.map((m) => MODE_LABELS[m]).join(' or '))],
+      [
+        'Therapists',
+        ...list.map(
+          (s) =>
+            this.catalog
+              .therapistsFor(s.slug)
+              .map((t) => t.name)
+              .join(', ') || '-',
+        ),
+      ],
+    ];
+  });
   constructor() {
     inject(SeoService).set({
       path: 'book-online/',
       title: 'Book a Session: Services & Fees',
       crumbs: [['Book a session', 'book-online/']],
       description:
-        'Book online therapy with Room to Breathe. Individual Therapy ₹2,000, Couple Therapy ₹3,000, Quick Clarity Connect ₹1,500. Pick your time online.',
+        'Book therapy with Room to Breathe, online or in person in Chennai. Individual Therapy ₹2,000, Couple Therapy ₹3,000, Quick Clarity Connect ₹1,500. Pick your time online.',
     });
   }
 }

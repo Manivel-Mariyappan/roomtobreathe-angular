@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { LowerCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { DataStore } from '../../../app/core/data-store';
 import {
   addDays,
   fmtDate,
   fmtTime,
-  freeDays,
   occupies,
+  therapistDays,
   todayIST,
 } from '../../../app/core/availability';
-import { SERVICES } from '../../../app/data/content';
 import { BookingRecord } from '../../../app/data/models';
-import { BOOKING_STATUS, formatInr, serviceName } from '../../core/labels';
+import { BOOKING_STATUS, formatInr } from '../../core/labels';
+import { Lookups } from '../../core/lookups';
 import { AdminCard } from '../../shared/admin-card';
 import { BarChart, BarDatum } from '../../shared/bar-chart';
 
@@ -21,13 +22,13 @@ const ACTIVE = new Set(['confirmed', 'pending_payment', 'completed', 'no_show'])
 @Component({
   selector: 'app-dashboard-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, AdminCard, BarChart],
+  imports: [RouterLink, LowerCasePipe, AdminCard, BarChart],
   templateUrl: './dashboard-page.html',
 })
 export class DashboardPage {
   private readonly store = inject(DataStore);
   readonly formatInr = formatInr;
-  readonly serviceName = serviceName;
+  readonly names = inject(Lookups);
   readonly statusOf = BOOKING_STATUS;
   readonly today = todayIST();
 
@@ -74,12 +75,7 @@ export class DashboardPage {
           b.date <= end7 &&
           (b.status === 'confirmed' || b.status === 'pending_payment'),
       ).length,
-      open7: s
-        ? freeDays(
-            { ...s, availability: { ...s.availability, daysAhead: 7, minNoticeHours: 0 } },
-            all,
-          ).reduce((n, d) => n + d.slots.length, 0)
-        : 0,
+      open7: s ? this.openSlots(7) : 0,
       pendingCount: pending.length,
       pendingAmount: pending.reduce((n, b) => n + b.amount, 0),
       newEnquiries: this.store.enquiries().filter((e) => e.status === 'new').length,
@@ -98,7 +94,12 @@ export class DashboardPage {
     return {
       today: all.filter((b) => b.date === t && b.status === 'confirmed'),
       noLink: all.filter(
-        (b) => b.date >= t && b.date <= soon && b.status === 'confirmed' && !b.meetingLink,
+        (b) =>
+          b.mode === 'online' &&
+          b.date >= t &&
+          b.date <= soon &&
+          b.status === 'confirmed' &&
+          !b.meetingLink,
       ),
       expired: all.filter(
         (b) =>
@@ -144,19 +145,53 @@ export class DashboardPage {
   });
 
   readonly byService = computed<BarDatum[]>(() =>
-    SERVICES.map((s) => {
-      const rows = this.inPeriod().filter(
-        (b) => b.service === s.slug && b.payment.status === 'paid',
-      );
-      const value = rows.reduce((n, b) => n + b.amount, 0);
-      return {
-        label: s.name,
-        value,
-        display: formatInr(value),
-        detail: `${rows.length} paid sessions`,
-      };
-    }).sort((a, b) => b.value - a.value),
+    this.store
+      .services()
+      .map((s) => {
+        const rows = this.inPeriod().filter(
+          (b) => b.service === s.slug && b.payment.status === 'paid',
+        );
+        const value = rows.reduce((n, b) => n + b.amount, 0);
+        return {
+          label: s.name,
+          value,
+          display: formatInr(value),
+          detail: `${rows.length} paid sessions`,
+        };
+      })
+      .sort((a, b) => b.value - a.value),
   );
+
+  readonly byTherapist = computed<BarDatum[]>(() =>
+    this.store
+      .therapists()
+      .map((t) => {
+        const rows = this.inPeriod().filter((b) => b.therapistId === t.id && ACTIVE.has(b.status));
+        const inPerson = rows.filter((b) => b.mode === 'in_person').length;
+        return {
+          label: t.name,
+          value: rows.length,
+          display: String(rows.length),
+          detail: `${rows.length - inPerson} online · ${inPerson} in person`,
+        };
+      })
+      .filter((d) => d.value || this.store.therapists().length <= 6)
+      .sort((a, b) => b.value - a.value),
+  );
+
+  // free start times across every active therapist over the next few days
+  private openSlots(days: number): number {
+    const s = this.store.settings();
+    if (!s) return 0;
+    const window = {
+      ...s,
+      availability: { ...s.availability, daysAhead: days, minNoticeHours: 0 },
+    };
+    let n = 0;
+    for (const t of this.store.therapists().filter((x) => x.active))
+      therapistDays(window, t, this.store.bookings()).forEach((slots) => (n += slots.length));
+    return n;
+  }
 
   when(b: BookingRecord) {
     const day =

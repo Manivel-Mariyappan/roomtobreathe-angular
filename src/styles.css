@@ -926,6 +926,24 @@ a {
 .service-card.featured .price-row {
   border-color: rgba(255, 255, 255, 0.14);
 }
+.svc-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: -0.35rem 0 1.2rem;
+}
+.pill-sm {
+  padding: 0.2rem 0.65rem;
+  font-size: 0.78rem;
+}
+.pill-sm .rtb-icon {
+  width: 14px;
+  height: 14px;
+}
+.service-card.featured .pill {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
 .price {
   font-family: var(--rtb-display);
   font-size: 2.7rem;
@@ -1673,4 +1691,32 @@ a {
 .contact-list strong {
   display: block;
   color: var(--rtb-green-900);
+}
+.avatar-initial {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--rtb-sage-100);
+  color: var(--rtb-green-800);
+  font-family: var(--rtb-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.done-place {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  text-align: left;
+  padding: 0.9rem 1.1rem;
+  border-radius: 1rem;
+  background: var(--rtb-sage-100);
+  color: var(--rtb-green-800);
+}
+.done-place .rtb-icon {
+  width: 20px;
+  height: 20px;
+  margin-top: 0.15rem;
 }

@@ -19,7 +19,7 @@
     <div class="col-lg-7">
       <admin-card
         heading="Session"
-        subtitle="Service, date and time (IST)"
+        subtitle="Service, format, therapist, date and time (IST)"
         icon="▦"
         [required]="true"
       >
@@ -32,7 +32,7 @@
             <ng-select
               labelForId="b-svc"
               formControlName="service"
-              [items]="services"
+              [items]="services()"
               bindLabel="label"
               bindValue="id"
               [clearable]="false"
@@ -42,6 +42,48 @@
             />
             @if (invalid('service')) {
               <div class="invalid-feedback d-block">Choose a service.</div>
+            }
+          </div>
+          <div class="col-md-5">
+            <span class="form-label d-block">Format</span>
+            <div class="d-flex flex-wrap gap-3 pt-1">
+              @for (m of modes(); track m.id) {
+                <div class="form-check mb-0">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    formControlName="mode"
+                    [value]="m.id"
+                    [id]="'b-mode-' + m.id"
+                  />
+                  <label class="form-check-label" [for]="'b-mode-' + m.id">{{ m.label }}</label>
+                </div>
+              }
+            </div>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label" for="b-therapist">
+              Therapist
+              <span class="text-danger">*</span>
+            </label>
+            <ng-select
+              labelForId="b-therapist"
+              formControlName="therapistId"
+              [items]="therapists()"
+              bindLabel="label"
+              bindValue="id"
+              [clearable]="false"
+              placeholder="Choose a therapist"
+              notFoundText="No one offers this service in this format"
+              [class.is-invalid]="invalid('therapistId')"
+            >
+              <ng-template ng-option-tmp let-item="item">
+                {{ item.label }}
+                <span class="small text-body-secondary">· {{ item.role }}</span>
+              </ng-template>
+            </ng-select>
+            @if (invalid('therapistId')) {
+              <div class="invalid-feedback d-block">Choose a therapist.</div>
             }
           </div>
           <div class="col-md-6">
@@ -71,7 +113,7 @@
               <div class="invalid-feedback">Choose a date.</div>
             </div>
             @if (blocked(); as bl) {
-              <div class="form-text text-danger">Blocked day: {{ bl.reason || 'unavailable' }}</div>
+              <div class="form-text text-danger">Day off: {{ bl.reason || 'unavailable' }}</div>
             }
           </div>
           <div class="col-md-6">
@@ -86,7 +128,7 @@
               bindLabel="label"
               bindValue="id"
               [clearable]="false"
-              placeholder="Choose the date first"
+              placeholder="Choose the therapist and date first"
               notFoundText="No times for this date"
               [class.is-invalid]="invalid('time')"
             />
@@ -94,18 +136,27 @@
               <div class="invalid-feedback d-block">Choose a time.</div>
             }
           </div>
-          <div class="col-12">
-            <label class="form-label" for="b-link">Video session link</label>
-            <input
-              id="b-link"
-              class="form-control"
-              formControlName="meetingLink"
-              placeholder="https://meet.google.com/abc-defg-hij"
-              [class.is-invalid]="invalid('meetingLink')"
-            />
-            <div class="invalid-feedback">Enter the full link, starting with https://</div>
-            <div class="form-text">Shared with the client in the confirmation email.</div>
-          </div>
+          @if (isOnline()) {
+            <div class="col-12">
+              <label class="form-label" for="b-link">Video session link</label>
+              <input
+                id="b-link"
+                class="form-control"
+                formControlName="meetingLink"
+                placeholder="https://meet.google.com/abc-defg-hij"
+                [class.is-invalid]="invalid('meetingLink')"
+              />
+              <div class="invalid-feedback">Enter the full link, starting with https://</div>
+              <div class="form-text">Shared with the client in the confirmation email.</div>
+            </div>
+          } @else {
+            <div class="col-12">
+              <div class="small text-body-secondary">
+                In person at {{ inPerson()?.address || inPerson()?.location }}. Change the address
+                under Practice settings.
+              </div>
+            </div>
+          }
         </div>
       </admin-card>
 

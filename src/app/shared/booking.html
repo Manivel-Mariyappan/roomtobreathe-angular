@@ -21,6 +21,13 @@
         <div class="done-tick"><app-icon name="check" /></div>
         <h2 class="m-0">{{ d.via === 'paid' ? 'You are booked in' : 'Your request is in' }}</h2>
         <p class="lead m-0 text-success-emphasis">{{ service()?.name }} · {{ d.label }}</p>
+        <p class="m-0">
+          {{ modeLabels[d.mode] }}
+          @if (d.therapist) {
+            with
+            <strong>{{ d.therapist }}</strong>
+          }
+        </p>
         <p class="small m-0">
           Booking reference
           <strong>{{ d.id }}</strong>
@@ -33,8 +40,10 @@
           @if (d.via === 'paid') {
             Thank you. Your payment of
             <strong>{{ inr(service()?.price ?? 0) }}</strong>
-            was received and your session is confirmed. We will email your secure video link before
-            the session.
+            was received and your session is confirmed.
+            @if (d.mode === 'online') {
+              We will email your secure video link before the session.
+            }
           } @else {
             Thank you. We have saved your booking request. Your appointment is confirmed once the
             session fee of
@@ -45,6 +54,22 @@
             }
           }
         </p>
+        @if (d.mode === 'in_person') {
+          <div class="done-place">
+            <app-icon name="pin" />
+            <div>
+              <strong>{{ inPerson().address || inPerson().location }}</strong>
+              @if (inPerson().note) {
+                <span class="d-block small">{{ inPerson().note }}</span>
+              }
+              @if (inPerson().mapUrl) {
+                <a class="small" [href]="inPerson().mapUrl" target="_blank" rel="noopener">
+                  Open in maps
+                </a>
+              }
+            </div>
+          </div>
+        }
         @if (d.via !== 'paid' && upi()) {
           <p class="m-0">
             You can also pay by UPI to
@@ -92,11 +117,17 @@
           @case (0) {
             <div class="wizard-step">
               <h2 tabindex="-1">Choose your session</h2>
-              <p>All sessions are held online by video, from wherever you feel comfortable.</p>
+              <p>
+                Sessions are online by video
+                @if (catalogOffersInPerson()) {
+                  , or in person in {{ inPerson().location }}
+                }
+                . You choose the format on the next step.
+              </p>
               <fieldset>
                 <legend class="visually-hidden">Service</legend>
                 <div class="row g-3">
-                  @for (s of services; track s.slug) {
+                  @for (s of services(); track s.slug) {
                     <div class="col-md-4">
                       <label class="svc-option">
                         <input
@@ -110,6 +141,11 @@
                           <span class="icon-tile"><app-icon [name]="s.icon" /></span>
                           <strong>{{ s.name }}</strong>
                           <span class="svc-meta">{{ s.duration }} · {{ inr(s.price) }}</span>
+                          <span class="svc-meta">
+                            {{
+                              s.modes.length > 1 ? 'Online or in person' : modeLabels[s.modes[0]]
+                            }}
+                          </span>
                           <span class="svc-desc">{{ s.short }}</span>
                         </span>
                       </label>
@@ -124,11 +160,49 @@
           }
           @case (1) {
             <div class="wizard-step">
-              <h2 tabindex="-1">Pick a date and time</h2>
+              <h2 tabindex="-1">Format, therapist and time</h2>
               <p>
                 {{ service()?.name }} · {{ service()?.duration }}. Times are shown in India Standard
                 Time (IST). Your slot is confirmed once payment is received.
               </p>
+              <div class="row g-3 mb-3">
+                <fieldset class="col-md-5">
+                  <legend class="form-label">How would you like to meet?</legend>
+                  <div class="choices">
+                    @for (m of modes(); track m) {
+                      <label class="choice">
+                        <input
+                          type="radio"
+                          formControlName="mode"
+                          [value]="m"
+                          name="mode"
+                          (change)="onChoiceChanged()"
+                        />
+                        <span>{{ modeLabels[m] }}</span>
+                      </label>
+                    }
+                  </div>
+                  @if (form.controls.mode.value === 'in_person') {
+                    <p class="small text-muted-rtb mt-2 mb-0">
+                      At our practice in {{ inPerson().location }}. {{ inPerson().note }}
+                    </p>
+                  }
+                </fieldset>
+                <div class="col-md-7">
+                  <label class="form-label" for="b-therapist">Therapist</label>
+                  <select
+                    class="form-select"
+                    id="b-therapist"
+                    formControlName="therapist"
+                    (change)="onChoiceChanged()"
+                  >
+                    <option value="">No preference (first available)</option>
+                    @for (t of team(); track t.id) {
+                      <option [value]="t.id">{{ t.name }} · {{ t.role }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
               @if (error()) {
                 <div class="form-status error mb-3" role="alert">{{ error() }}</div>
               }
@@ -136,7 +210,7 @@
                 <p class="text-muted-rtb">Loading available times…</p>
               } @else if (!days().length) {
                 <p class="text-muted-rtb">
-                  No online slots are open right now. Please
+                  No times are open for this choice right now. Try another format or therapist, or
                   <a [href]="'mailto:' + site.email">email us</a>
                   and we will find a time.
                 </p>
@@ -287,6 +361,19 @@
                 <div>
                   <dt>Session</dt>
                   <dd>{{ service()?.name }} · {{ service()?.duration }}</dd>
+                </div>
+                <div>
+                  <dt>Format</dt>
+                  <dd>
+                    {{ modeLabels[form.controls.mode.value] }}
+                    @if (form.controls.mode.value === 'in_person') {
+                      · {{ inPerson().location }}
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>Therapist</dt>
+                  <dd>{{ therapistName() || 'First available' }}</dd>
                 </div>
                 <div>
                   <dt>Date &amp; time</dt>

@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { SessionMode } from '../data/models';
 import { RouterLink } from '@angular/router';
-import { THERAPIST } from '../data/content';
+import { MODE_LABELS } from '../data/content';
+import { Catalog } from '../core/catalog';
 import { SeoService } from '../core/seo.service';
 import { Art } from '../shared/art';
 import { Icon } from '../shared/icon';
@@ -14,7 +16,7 @@ import { CtaBand, PageHero } from '../shared/sections';
       [crumbs]="[['About us', 'about-us']]"
       eyebrow="About Room to Breathe"
       heading="A calm, private place to be heard"
-      lead="Room to Breathe is an online therapy practice based in Chennai, built on warmth, trust and respect."
+      lead="Room to Breathe is a therapy practice in Chennai, online and in person, built on warmth, trust and respect."
     />
     <section class="section">
       <div class="container">
@@ -28,9 +30,9 @@ import { CtaBand, PageHero } from '../shared/sections';
               are.
             </p>
             <p class="text-muted-rtb">
-              Therapy happens online, so you can join from a space where you already feel
-              comfortable, without travel or waiting rooms. Each session is a calm, private place to
-              explore what matters to you, at your own pace.
+              You can join online from a space where you already feel comfortable, or meet us in
+              person in Chennai. Either way, each session is a calm, private place to explore what
+              matters to you, at your own pace.
             </p>
           </div>
           <div class="col-lg-6" appReveal><app-art [variant]="1" /></div>
@@ -58,34 +60,71 @@ import { CtaBand, PageHero } from '../shared/sections';
         </div>
       </div>
     </section>
-    <section class="section" id="therapist">
-      <div class="container">
-        <div class="row align-items-center g-5">
-          <div class="col-lg-5" appReveal>
-            <app-art [variant]="2" [captionTitle]="name" [captionText]="t.role" />
+    @if (lead(); as t) {
+      <section class="section" id="therapist">
+        <div class="container">
+          <div class="row align-items-center g-5">
+            <div class="col-lg-5" appReveal>
+              <app-art [variant]="2" [captionTitle]="t.name" [captionText]="t.role" />
+            </div>
+            <div class="col-lg-7" appReveal>
+              <p class="eyebrow">{{ team().length ? 'Meet the team' : 'Meet your therapist' }}</p>
+              <h2>{{ t.name }}</h2>
+              <p class="text-muted-rtb">{{ t.role }}</p>
+              @if (t.credentials) {
+                <p class="pill">{{ t.credentials }}</p>
+              }
+              @for (p of t.bio; track $index) {
+                <p>{{ p }}</p>
+              }
+              <div class="d-flex flex-wrap gap-2">
+                @for (f of t.focus; track f) {
+                  <span class="pill">{{ f }}</span>
+                }
+              </div>
+              <a class="btn btn-primary mt-4" routerLink="/book-online" fragment="book"
+                >Book a session <app-icon name="arrow"
+              /></a>
+            </div>
           </div>
-          <div class="col-lg-7" appReveal>
-            <p class="eyebrow">Meet your therapist</p>
-            <h2>{{ name }}</h2>
-            <p class="text-muted-rtb">{{ t.role }}</p>
-            @if (t.credentials) {
-              <p class="pill">{{ t.credentials }}</p>
-            }
-            @for (p of t.bio; track $index) {
-              <p>{{ p }}</p>
-            }
-            <div class="d-flex flex-wrap gap-2">
-              @for (f of t.focus; track f) {
-                <span class="pill">{{ f }}</span>
+          @if (team().length) {
+            <div class="row g-4 mt-4">
+              @for (m of team(); track m.id) {
+                <div class="col-md-6 col-lg-4">
+                  <article class="card h-100" appReveal>
+                    <div class="card-body">
+                      <div class="d-flex align-items-center gap-3 mb-3">
+                        <span class="avatar-initial" aria-hidden="true">{{
+                          m.name.charAt(0)
+                        }}</span>
+                        <div>
+                          <h3 class="h5 mb-0">{{ m.name }}</h3>
+                          <p class="small text-muted-rtb mb-0">{{ m.role }}</p>
+                        </div>
+                      </div>
+                      @for (p of m.bio; track $index) {
+                        <p class="small">{{ p }}</p>
+                      }
+                      <div class="d-flex flex-wrap gap-2">
+                        @for (f of m.focus; track f) {
+                          <span class="pill pill-sm">{{ f }}</span>
+                        }
+                      </div>
+                      <p class="small text-muted-rtb mt-3 mb-0">
+                        {{ formats(m.modes) }}
+                        @if (m.languages.length) {
+                          · {{ m.languages.join(', ') }}
+                        }
+                      </p>
+                    </div>
+                  </article>
+                </div>
               }
             </div>
-            <a class="btn btn-primary mt-4" routerLink="/book-online" fragment="book"
-              >Book a session <app-icon name="arrow"
-            /></a>
-          </div>
+          }
         </div>
-      </div>
-    </section>
+      </section>
+    }
     <section class="section bg-sage">
       <div class="container">
         <div class="row g-5">
@@ -132,8 +171,11 @@ import { CtaBand, PageHero } from '../shared/sections';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AboutPage {
-  protected readonly t = THERAPIST;
-  protected readonly name = THERAPIST.name || 'Our lead therapist';
+  private readonly catalog = inject(Catalog);
+  protected readonly lead = computed(() => this.catalog.therapists()[0]);
+  protected readonly team = computed(() => this.catalog.therapists().slice(1));
+  protected readonly formats = (modes: SessionMode[]) =>
+    modes.map((m) => MODE_LABELS[m]).join(' and ');
   protected readonly values = [
     {
       icon: 'heart',
@@ -162,7 +204,7 @@ export class AboutPage {
       title: 'About Us',
       crumbs: [['About us', 'about-us/']],
       description:
-        'Room to Breathe is a Chennai-based online therapy practice built on warmth, trust and respect. Meet our therapist and our evidence-informed approach.',
+        'Room to Breathe is a Chennai therapy practice, online and in person, built on warmth, trust and respect. Meet our therapists and our evidence-informed approach.',
     });
   }
 }

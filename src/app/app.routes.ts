@@ -16,11 +16,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/how').then((m) => m.HowPage),
       },
       { path: 'book-online', loadComponent: () => import('./pages/book').then((m) => m.BookPage) },
-      ...SERVICES.map((s) => ({
-        path: `service-page/${s.slug}`,
-        data: { slug: s.slug },
+      // services are edited in the admin, so any slug; the built-in ones are prerendered
+      {
+        path: 'service-page/:slug',
         loadComponent: () => import('./pages/service').then((m) => m.ServicePage),
-      })),
+      },
       {
         path: 'concerns',
         loadComponent: () => import('./pages/concerns').then((m) => m.ConcernsPage),

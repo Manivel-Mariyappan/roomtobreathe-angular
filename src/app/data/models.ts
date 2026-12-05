@@ -13,12 +13,22 @@ export interface Site {
   freeIntroCall: boolean;
   social: { instagram: string; linkedin: string; facebook: string; youtube: string };
 }
+export type SessionMode = 'online' | 'in_person';
 export interface Therapist {
+  id: string;
   name: string;
   role: string;
   credentials: string;
+  rciNumber: string;
   bio: string[];
   focus: string[];
+  languages: string[];
+  services: string[]; // service slugs this therapist takes
+  modes: SessionMode[];
+  weekly: Record<string, string[]>; // start times per day, IST
+  daysOff: BlockedDate[];
+  active: boolean;
+  order: number;
 }
 export interface Service {
   slug: string;
@@ -35,11 +45,13 @@ export interface Service {
   description: string[];
   forWhom: string[];
   closing: string;
+  modes: SessionMode[];
+  active: boolean;
+  order: number;
 }
 export interface Booking {
   daysAhead: number;
   minNoticeHours: number;
-  weekly: Record<string, string[]>;
   paymentLinks: Record<string, string>;
   upiId: string;
 }
@@ -80,6 +92,8 @@ export interface BookingRecord {
   id: string; // e.g. RTB-7K3Q9
   createdAt: string; // ISO timestamp
   service: string; // service slug
+  therapistId: string;
+  mode: SessionMode;
   date: string; // YYYY-MM-DD (IST)
   time: string; // HH:mm (IST)
   minutes: number;
@@ -124,9 +138,9 @@ export interface StoreSettings {
     daysAhead: number;
     minNoticeHours: number;
     holdMinutes: number;
-    weekly: Record<string, string[]>;
   };
-  blocked: BlockedDate[];
+  blocked: BlockedDate[]; // practice closures, for every therapist
+  inPerson: InPersonInfo;
   payments: {
     razorpayKeyId: string;
     upiId: string;
@@ -134,6 +148,12 @@ export interface StoreSettings {
     businessName: string;
     themeColor: string;
   };
+}
+export interface InPersonInfo {
+  location: string; // short, shown on the website, e.g. "Anna Nagar, Chennai"
+  address: string; // full address, shared once a session is booked
+  mapUrl: string;
+  note: string;
 }
 export type AdminRole = 'Owner' | 'Therapist' | 'Front desk';
 export interface AdminUser {
@@ -151,6 +171,8 @@ export interface AdminUser {
 export interface StoreData {
   version: number;
   settings: StoreSettings;
+  services: Service[];
+  therapists: Therapist[];
   bookings: BookingRecord[];
   enquiries: Enquiry[];
   users: AdminUser[];

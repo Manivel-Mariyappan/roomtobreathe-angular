@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
-import { CONCERNS, SERVICES } from '../data/content';
+import { CONCERNS } from '../data/content';
+import { Catalog } from '../core/catalog';
 import { Icon } from '../shared/icon';
 import { inr } from '../shared/util';
 
@@ -12,7 +13,7 @@ import { inr } from '../shared/util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Header {
-  protected readonly services = SERVICES;
+  protected readonly services = inject(Catalog).services;
   protected readonly concerns = CONCERNS;
   protected readonly inr = inr;
   protected readonly menuOpen = signal(false);

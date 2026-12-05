@@ -11,25 +11,28 @@ import { isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
-import { BOOKING, SERVICES, SITE } from '../data/content';
+import { BOOKING, IN_PERSON, MODE_LABELS, SITE } from '../data/content';
+import { Catalog } from '../core/catalog';
 import { FormService } from '../core/form.service';
 import { DataStore } from '../core/data-store';
 import { RazorpayService } from '../core/razorpay.service';
 import {
   Day,
-  DAY_KEYS,
-  IST_OFFSET,
+  eligible,
   fmtDate,
   fmtTime,
   freeDays,
+  pickTherapist,
   slotStart,
 } from '../core/availability';
-import { BookingRecord } from '../data/models';
+import { BookingRecord, SessionMode, StoreSettings, Therapist } from '../data/models';
 import { Icon } from './icon';
 import { inr } from './util';
 
 type Done = {
   via: 'paid' | 'request';
+  mode: SessionMode;
+  therapist: string;
   id: string;
   label: string;
   reference: string;
@@ -38,7 +41,7 @@ type Done = {
 };
 const STEP_FIELDS = [['service'], ['time'], ['name', 'email', 'phone', 'who', 'policy'], []];
 
-// Steps: service, date/time (IST), details, review + pay. Without a Razorpay key the booking
+// Steps: service, format/therapist/time (IST), details, review + pay. Without a Razorpay key the booking
 // is saved as awaiting payment and the client gets the payment link / UPI id instead.
 @Component({
   selector: 'app-booking',
@@ -47,7 +50,11 @@ const STEP_FIELDS = [['service'], ['time'], ['name', 'email', 'phone', 'who', 'p
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookingWizard {
-  protected readonly services = SERVICES;
+  private readonly catalog = inject(Catalog);
+  protected readonly services = this.catalog.services;
+  protected readonly inPerson = this.catalog.inPerson;
+  protected readonly catalogOffersInPerson = this.catalog.offersInPerson;
+  protected readonly modeLabels = MODE_LABELS;
   protected readonly site = SITE;
   protected readonly fmtDate = fmtDate;
   protected readonly fmtTime = fmtTime;
@@ -79,6 +86,8 @@ export class BookingWizard {
 
   protected readonly form = this.fb.nonNullable.group({
     service: ['', Validators.required],
+    mode: ['online' as SessionMode],
+    therapist: [''], // empty: first available
     date: [''],
     time: ['', Validators.required],
     name: ['', Validators.required],
@@ -101,8 +110,10 @@ export class BookingWizard {
       this.refreshDays();
       if (this.days().length) this.pickDay(this.days()[0]);
       const want = this.route.snapshot.queryParamMap.get('service');
-      if (want && SERVICES.some((s) => s.slug === want)) {
+      if (want && this.services().some((s) => s.slug === want)) {
         this.form.controls.service.setValue(want);
+        this.fitChoices();
+        this.refreshDays();
         this.step.set(1);
       }
       this.ready.set(true);
@@ -116,31 +127,70 @@ export class BookingWizard {
     return this.store.settings()?.payments.upiId || BOOKING.upiId;
   }
 
+  // the store's settings, or a stand-in when the data files can't be loaded
+  private settings(): StoreSettings {
+    return (
+      this.store.settings() ?? {
+        availability: {
+          daysAhead: BOOKING.daysAhead,
+          minNoticeHours: BOOKING.minNoticeHours,
+          holdMinutes: 15,
+        },
+        blocked: [],
+        inPerson: IN_PERSON,
+        payments: {
+          razorpayKeyId: '',
+          upiId: '',
+          currency: 'INR',
+          businessName: SITE.name,
+          themeColor: '#1f3d33',
+        },
+      }
+    );
+  }
+
+  // therapists who take the chosen service in the chosen format
+  protected readonly team = signal<Therapist[]>([]);
+
+  protected modes(): SessionMode[] {
+    return this.service()?.modes ?? ['online'];
+  }
+
+  // keep the format and therapist valid for the chosen service
+  private fitChoices() {
+    const v = this.form.getRawValue();
+    const modes = this.modes();
+    if (!modes.includes(v.mode)) this.form.controls.mode.setValue(modes[0]);
+    const team = eligible(this.catalog.therapists(), v.service, this.form.controls.mode.value);
+    this.team.set(team);
+    if (v.therapist && !team.some((t) => t.id === v.therapist))
+      this.form.controls.therapist.setValue('');
+  }
+
+  protected onChoiceChanged() {
+    this.fitChoices();
+    this.form.controls.time.setValue('');
+    this.refreshDays();
+  }
+
+  protected therapistName(id = this.form.controls.therapist.value) {
+    return this.catalog.therapists().find((t) => t.id === id)?.name ?? '';
+  }
+
   private refreshDays() {
-    const st = this.store.settings();
-    const days = st
-      ? freeDays(st, this.store.bookings(), Date.now(), this.pending()?.id)
-      : this.templateDays();
+    const v = this.form.getRawValue();
+    const days = v.service
+      ? freeDays(this.settings(), this.catalog.therapists(), this.store.bookings(), {
+          service: v.service,
+          mode: v.mode,
+          therapistId: v.therapist,
+          ignoreId: this.pending()?.id,
+        })
+      : [];
     this.days.set(days);
     const keep = days.find((d) => d.iso === this.selectedDay()?.iso);
     if (keep) this.selectedDay.set(keep);
     else if (days.length) this.pickDay(days[0]);
-  }
-
-  // fallback when the data files can't be loaded
-  private templateDays(): Day[] {
-    const today = new Date(Date.now() + IST_OFFSET).toISOString().slice(0, 10);
-    const out: Day[] = [];
-    for (let k = 0; k < BOOKING.daysAhead; k++) {
-      const d = new Date(today + 'T00:00:00Z');
-      d.setUTCDate(d.getUTCDate() + k);
-      const iso = d.toISOString().slice(0, 10);
-      const slots = (BOOKING.weekly[DAY_KEYS[d.getUTCDay()]] ?? []).filter(
-        (hm) => slotStart(iso, hm) - Date.now() >= BOOKING.minNoticeHours * 3600000,
-      );
-      if (slots.length) out.push({ iso, slots });
-    }
-    return out;
   }
 
   protected pickDay(d: Day) {
@@ -149,7 +199,7 @@ export class BookingWizard {
   }
 
   protected service() {
-    return SERVICES.find((s) => s.slug === this.form.controls.service.value);
+    return this.catalog.service(this.form.controls.service.value);
   }
 
   protected label(): string {
@@ -165,6 +215,7 @@ export class BookingWizard {
   }
 
   protected onServiceChosen() {
+    this.fitChoices();
     if (this.step() === 0) this.go(1);
   }
 
@@ -180,7 +231,10 @@ export class BookingWizard {
   }
 
   protected go(n: number) {
-    if (n === 1 && this.ready()) this.refreshDays();
+    if (n === 1 && this.ready()) {
+      this.fitChoices();
+      this.refreshDays();
+    }
     this.step.set(n);
     if (!this.browser) return;
     requestAnimationFrame(() => {
@@ -211,9 +265,31 @@ export class BookingWizard {
     const v = this.form.getRawValue();
     try {
       let rec = this.pending();
-      if (!rec || rec.service !== s.slug || rec.date !== v.date || rec.time !== v.time) {
+      const same =
+        rec &&
+        rec.service === s.slug &&
+        rec.mode === v.mode &&
+        rec.date === v.date &&
+        rec.time === v.time &&
+        (!v.therapist || rec.therapistId === v.therapist);
+      if (!rec || !same) {
+        const who = pickTherapist(
+          this.settings(),
+          this.catalog.therapists(),
+          this.store.bookings(),
+          {
+            service: s.slug,
+            mode: v.mode,
+            therapistId: v.therapist,
+            date: v.date,
+            time: v.time,
+          },
+        );
+        if (!who) throw new Error('SLOT_TAKEN');
         rec = await this.store.createBooking({
           service: s.slug,
+          therapistId: who.id,
+          mode: v.mode,
           date: v.date,
           time: v.time,
           minutes: s.minutes,
@@ -257,11 +333,13 @@ export class BookingWizard {
       this.pending.set(null);
       this.done.set({
         via: key ? 'paid' : 'request',
+        mode: rec.mode,
+        therapist: this.therapistName(rec.therapistId),
         id: rec.id,
         label: this.label(),
         reference: rec.payment.reference,
         pay: BOOKING.paymentLinks[s.slug] ?? '',
-        ics: this.ics(s.slug, s.name, s.minutes, !!key),
+        ics: this.ics(s.slug, s.name, s.minutes, !!key, rec.mode),
       });
       this.focus('.booking-done');
     } catch (e) {
@@ -295,6 +373,8 @@ export class BookingWizard {
         {
           booking_id: b.id,
           service: serviceName,
+          format: MODE_LABELS[b.mode],
+          therapist: this.therapistName(b.therapistId),
           appointment: this.label(),
           fee: inr(b.amount),
           payment: b.payment.status,
@@ -310,7 +390,13 @@ export class BookingWizard {
       .catch(() => undefined);
   }
 
-  private ics(slug: string, name: string, minutes: number, confirmed: boolean): SafeUrl | null {
+  private ics(
+    slug: string,
+    name: string,
+    minutes: number,
+    confirmed: boolean,
+    mode: SessionMode,
+  ): SafeUrl | null {
     if (!this.browser) return null;
     const { date, time } = this.form.getRawValue();
     const start = slotStart(date, time);
@@ -329,7 +415,12 @@ export class BookingWizard {
       `DTSTART:${z(start)}`,
       `DTEND:${z(start + minutes * 60000)}`,
       `SUMMARY:${name} with Room to Breathe${confirmed ? '' : ' (awaiting payment)'}`,
-      'DESCRIPTION:Online session. Your session link is shared with your booking confirmation.',
+      ...(mode === 'online'
+        ? ['DESCRIPTION:Online session. Your video link is shared with your booking confirmation.']
+        : [
+            `LOCATION:${(this.inPerson().address || this.inPerson().location).replace(/[,;]/g, '\\$&')}`,
+            `DESCRIPTION:In-person session. ${this.inPerson().note}`.replace(/[,;]/g, '\\$&'),
+          ]),
       'END:VEVENT',
       'END:VCALENDAR',
     ].join('\r\n');

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CONCERNS, SERVICES, SITE } from '../data/content';
+import { CONCERNS, MODE_LABELS, SITE } from '../data/content';
+import { Catalog } from '../core/catalog';
 import { Faq } from '../data/models';
 import { Icon } from './icon';
 import { Reveal } from './reveal';
@@ -93,7 +94,7 @@ export class CrisisBox {}
   selector: 'app-service-cards',
   imports: [RouterLink, Icon, Reveal],
   template: ` <div class="row g-4">
-    @for (s of services; track s.slug) {
+    @for (s of services(); track s.slug) {
       <div class="col-md-6 col-lg-4">
         <article class="service-card" [class.featured]="s.featured" appReveal>
           @if (s.badge) {
@@ -102,9 +103,17 @@ export class CrisisBox {}
           <h3>{{ s.name }}</h3>
           <p class="mb-0">{{ s.short }}</p>
           <div class="price-row">
-            <span class="price">{{ inr(s.price) }}</span
-            ><span class="price-meta">/ {{ s.duration }} session</span>
+            <span class="price">{{ inr(s.price) }}</span><span class="price-meta"
+              >/ {{ s.duration }} session</span
+            >
           </div>
+          <p class="svc-modes">
+            @for (m of s.modes; track m) {
+              <span class="pill pill-sm"
+                ><app-icon [name]="m === 'online' ? 'video' : 'pin'" /> {{ modeLabels[m] }}</span
+              >
+            }
+          </p>
           <ul class="checklist flex-grow-1">
             @for (p of s.points; track p) {
               <li>
@@ -134,7 +143,8 @@ export class CrisisBox {}
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ServiceCards {
-  protected readonly services = SERVICES;
+  protected readonly services = inject(Catalog).services;
+  protected readonly modeLabels = MODE_LABELS;
   protected readonly inr = inr;
 }
 

@@ -51,6 +51,18 @@ export const ADMIN_ROUTES: Routes = [
             ...page('Enquiries'),
           },
           {
+            path: 'services',
+            loadComponent: () =>
+              import('./pages/services/services-page').then((m) => m.ServicesPage),
+            ...page('Services'),
+          },
+          {
+            path: 'therapists',
+            loadComponent: () =>
+              import('./pages/therapists/therapists-page').then((m) => m.TherapistsPage),
+            ...page('Therapists'),
+          },
+          {
             path: 'availability',
             loadComponent: () =>
               import('./pages/availability/availability-page').then((m) => m.AvailabilityPage),

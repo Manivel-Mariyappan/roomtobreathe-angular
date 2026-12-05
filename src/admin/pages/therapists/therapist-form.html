@@ -1,0 +1,225 @@
+<div class="offcanvas-header border-bottom bg-white">
+  <h2 class="offcanvas-title h5 mb-0" id="therapist-form-title">
+    {{ therapist ? 'Edit therapist' : 'Add therapist' }}
+  </h2>
+  <button type="button" class="btn-close" aria-label="Close" (click)="offcanvas.dismiss()"></button>
+</div>
+
+<form
+  class="offcanvas-body bg-body-tertiary"
+  [formGroup]="form"
+  (ngSubmit)="save()"
+  id="therapist-form"
+  novalidate
+>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <admin-card
+        heading="Profile"
+        subtitle="Shown on the About page and service pages"
+        icon="☺"
+        [required]="true"
+      >
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="t-name">
+              Full name
+              <span class="text-danger">*</span>
+            </label>
+            <input
+              id="t-name"
+              class="form-control"
+              formControlName="name"
+              placeholder="e.g. Dr. Priya Raman"
+              [class.is-invalid]="invalid('name')"
+            />
+            <div class="invalid-feedback">Name is required.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="t-role">
+              Role
+              <span class="text-danger">*</span>
+            </label>
+            <input
+              id="t-role"
+              class="form-control"
+              formControlName="role"
+              [class.is-invalid]="invalid('role')"
+            />
+            <div class="invalid-feedback">Role is required.</div>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label" for="t-cred">Qualifications</label>
+            <input
+              id="t-cred"
+              class="form-control"
+              formControlName="credentials"
+              placeholder="e.g. M.Phil Clinical Psychology"
+              [class.is-invalid]="invalid('credentials')"
+            />
+            <div class="invalid-feedback">Up to 120 characters.</div>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="t-rci">RCI registration no.</label>
+            <input
+              id="t-rci"
+              class="form-control"
+              formControlName="rciNumber"
+              placeholder="e.g. A12345"
+              [class.is-invalid]="invalid('rciNumber')"
+            />
+            <div class="invalid-feedback">Letters, numbers, / and - only.</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="t-bio">
+              Bio
+              <span class="text-danger">*</span>
+            </label>
+            <textarea
+              id="t-bio"
+              class="form-control"
+              rows="6"
+              formControlName="bio"
+              placeholder="A few warm sentences about how they work"
+              [class.is-invalid]="invalid('bio')"
+            ></textarea>
+            <div class="invalid-feedback">A short bio is required.</div>
+            <div class="form-text">Leave an empty line between paragraphs.</div>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label" for="t-focus">Areas of focus</label>
+            <ng-select
+              labelForId="t-focus"
+              formControlName="focus"
+              [items]="focusAreas"
+              [multiple]="true"
+              [addTag]="addTag"
+              addTagText="Add"
+              [closeOnSelect]="false"
+              [hideSelected]="true"
+              placeholder="Choose or type"
+            />
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="t-lang">Languages</label>
+            <ng-select
+              labelForId="t-lang"
+              formControlName="languages"
+              [items]="languages"
+              [multiple]="true"
+              [addTag]="addTag"
+              addTagText="Add"
+              [closeOnSelect]="false"
+              [hideSelected]="true"
+              placeholder="Choose or type"
+            />
+          </div>
+        </div>
+      </admin-card>
+    </div>
+
+    <div class="col-lg-5">
+      <admin-card
+        heading="Sessions"
+        subtitle="What clients can book with them"
+        icon="▦"
+        [required]="true"
+      >
+        <div class="vstack gap-3">
+          <div>
+            <label class="form-label" for="t-svc">
+              Services
+              <span class="text-danger">*</span>
+            </label>
+            <ng-select
+              labelForId="t-svc"
+              formControlName="services"
+              [items]="services()"
+              bindLabel="label"
+              bindValue="id"
+              [multiple]="true"
+              [closeOnSelect]="false"
+              [hideSelected]="true"
+              placeholder="Choose services"
+              [class.is-invalid]="invalid('services')"
+            />
+            @if (invalid('services')) {
+              <div class="invalid-feedback d-block">Choose at least one service.</div>
+            }
+          </div>
+          <div>
+            <span class="form-label d-block">
+              Format
+              <span class="text-danger">*</span>
+            </span>
+            <div formGroupName="modes" class="d-flex flex-wrap gap-4">
+              @for (m of modes; track m.id) {
+                <div class="form-check mb-0">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    [id]="'t-mode-' + m.id"
+                    [formControlName]="m.id"
+                    [class.is-invalid]="modesInvalid()"
+                  />
+                  <label class="form-check-label" [for]="'t-mode-' + m.id">{{ m.label }}</label>
+                </div>
+              }
+            </div>
+            @if (modesInvalid()) {
+              <div class="invalid-feedback d-block">Choose at least one format.</div>
+            }
+            @if (inPersonUnused()) {
+              <div class="form-text text-warning-emphasis">
+                None of the chosen services is offered in person, so clients will only see them
+                online.
+              </div>
+            }
+          </div>
+          <p class="small text-body-secondary mb-0">
+            Weekly hours and days off are set under Availability.
+          </p>
+        </div>
+      </admin-card>
+
+      <admin-card heading="Visibility" icon="◐">
+        <div class="row g-3 align-items-end">
+          <div class="col-sm-5">
+            <label class="form-label" for="t-order">Position</label>
+            <input
+              id="t-order"
+              class="form-control"
+              formControlName="order"
+              appNumbersOnly
+              [decimals]="0"
+              [class.is-invalid]="invalid('order')"
+            />
+            <div class="invalid-feedback">1 or more.</div>
+          </div>
+          <div class="col-sm-7">
+            <div class="form-check form-switch mb-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="t-active"
+                formControlName="active"
+              />
+              <label class="form-check-label" for="t-active">Taking bookings</label>
+            </div>
+          </div>
+        </div>
+        <div class="form-text mt-2">Position 1 is shown first on the About page.</div>
+      </admin-card>
+    </div>
+  </div>
+</form>
+
+<div class="border-top bg-white p-3 d-flex gap-2">
+  <button type="button" class="btn btn-outline-secondary ms-auto" (click)="offcanvas.dismiss()">
+    Cancel
+  </button>
+  <button type="submit" form="therapist-form" class="btn btn-primary px-4">
+    {{ therapist ? 'Save therapist' : 'Add therapist' }}
+  </button>
+</div>

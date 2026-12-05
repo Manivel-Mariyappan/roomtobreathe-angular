@@ -45,7 +45,16 @@ export class SettingsPage implements OnInit {
     upiId: ['', Validators.pattern(/^([\w.-]{2,}@[a-zA-Z]{2,})?$/)],
     businessName: ['', [Validators.required, Validators.maxLength(40)]],
     themeColor: ['#1f3d33', [Validators.required, Validators.pattern(/^#[0-9a-fA-F]{6}$/)]],
+    location: ['', Validators.maxLength(80)],
+    address: ['', Validators.maxLength(300)],
+    mapUrl: ['', Validators.pattern(/^(https:\/\/\S+)?$/)],
+    note: ['', Validators.maxLength(200)],
   });
+
+  // the area is required while any service can be booked in person
+  readonly offersInPerson = computed(() =>
+    this.store.services().some((s) => s.active && s.modes.includes('in_person')),
+  );
 
   private readonly value = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
@@ -56,14 +65,23 @@ export class SettingsPage implements OnInit {
   });
 
   ngOnInit(): void {
-    const p = this.store.settings()?.payments;
-    if (p)
-      this.form.patchValue({
-        razorpayKeyId: p.razorpayKeyId,
-        upiId: p.upiId,
-        businessName: p.businessName,
-        themeColor: p.themeColor || '#1f3d33',
-      });
+    const s = this.store.settings();
+    if (!s) return;
+    const p = s.payments;
+    this.form.patchValue({
+      razorpayKeyId: p.razorpayKeyId,
+      upiId: p.upiId,
+      businessName: p.businessName,
+      themeColor: p.themeColor || '#1f3d33',
+      ...s.inPerson,
+    });
+    const loc = this.form.controls.location;
+    loc.setValidators(
+      this.offersInPerson()
+        ? [Validators.required, Validators.maxLength(80)]
+        : Validators.maxLength(80),
+    );
+    loc.updateValueAndValidity();
   }
 
   invalid(name: keyof typeof this.form.controls): boolean {
@@ -77,7 +95,7 @@ export class SettingsPage implements OnInit {
     if (this.form.invalid) {
       void this.alerts.error(
         'Please check the form',
-        'The Key ID starts with rzp_test_ or rzp_live_, the UPI ID looks like name@bank, and the checkout name and colour are required.',
+        'The Key ID starts with rzp_test_ or rzp_live_, the UPI ID looks like name@bank, the checkout name and colour are required, and the in-person area is needed while a service is offered in person.',
       );
       return;
     }
@@ -108,6 +126,12 @@ export class SettingsPage implements OnInit {
         upiId: v.upiId.trim(),
         businessName: v.businessName.trim(),
         themeColor: v.themeColor,
+      },
+      inPerson: {
+        location: v.location.trim(),
+        address: v.address.trim(),
+        mapUrl: v.mapUrl.trim(),
+        note: v.note.trim(),
       },
     });
     this.form.markAsPristine();

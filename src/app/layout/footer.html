@@ -17,7 +17,7 @@
       <div class="col-6 col-md-4 col-lg-2 offset-xl-1">
         <h2 class="footer-title">Services</h2>
         <ul class="list-unstyled d-grid gap-2">
-          @for (s of services; track s.slug) {
+          @for (s of services(); track s.slug) {
             <li>
               <a [routerLink]="['/service-page', s.slug]">{{ s.name }}</a>
             </li>
@@ -55,7 +55,10 @@
             </li>
           }
           <li>{{ site.hours }}</li>
-          <li>{{ site.city }}, {{ site.country }} · Sessions online</li>
+          <li>
+            {{ site.city }}, {{ site.country }} ·
+            {{ catalog.offersInPerson() ? 'Online and in person' : 'Sessions online' }}
+          </li>
           @for (s of socials; track s[0]) {
             <li>
               <a [href]="s[1]" target="_blank" rel="noopener" class="text-capitalize">{{ s[0] }}</a>

@@ -42,6 +42,13 @@ export class AdminShell {
       ],
     },
     {
+      group: 'Catalogue',
+      items: [
+        { path: 'services', label: 'Services', icon: '▣' },
+        { path: 'therapists', label: 'Therapists', icon: '☺' },
+      ],
+    },
+    {
       group: 'Settings',
       items: [
         { path: 'settings', label: 'Practice settings', icon: '⚙' },

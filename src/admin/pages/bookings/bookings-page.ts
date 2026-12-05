@@ -17,13 +17,8 @@ import { fmtTime, todayIST } from '../../../app/core/availability';
 import { BookingRecord, BookingStatus } from '../../../app/data/models';
 import { AdminAlerts } from '../../core/alerts.service';
 import { downloadCsv } from '../../core/csv';
-import {
-  BOOKING_STATUS,
-  BOOKING_STATUS_KEYS,
-  PAYMENT_STATUS,
-  formatInr,
-  serviceName,
-} from '../../core/labels';
+import { BOOKING_STATUS, BOOKING_STATUS_KEYS, PAYMENT_STATUS, formatInr } from '../../core/labels';
+import { Lookups } from '../../core/lookups';
 import {
   adminGridTheme,
   badge,
@@ -49,6 +44,9 @@ export class BookingsPage {
   private readonly offcanvas = inject(NgbOffcanvas);
   private readonly alerts = inject(AdminAlerts);
   private readonly router = inject(Router);
+  private readonly names = inject(Lookups);
+  readonly therapists = this.store.therapists;
+  readonly therapistId = signal('');
 
   // ?status= and ?id= (from the dashboard)
   readonly id = input<string>();
@@ -70,7 +68,8 @@ export class BookingsPage {
       t = this.today;
     return this.store
       .bookings()
-      .filter((b) => w === 'all' || (w === 'upcoming' ? b.date >= t : b.date < t));
+      .filter((b) => w === 'all' || (w === 'upcoming' ? b.date >= t : b.date < t))
+      .filter((b) => !this.therapistId() || b.therapistId === this.therapistId());
   });
   readonly rows = computed(() =>
     this.inRange().filter((b) => !this.status() || b.status === this.status()),
@@ -102,9 +101,19 @@ export class BookingsPage {
     { headerName: 'Phone', field: 'phone', width: 135 },
     {
       headerName: 'Service',
-      valueGetter: (p) => serviceName(p.data?.service ?? ''),
+      valueGetter: (p) => this.names.serviceName(p.data?.service ?? ''),
       flex: 1,
       minWidth: 160,
+    },
+    {
+      headerName: 'Therapist',
+      valueGetter: (p) => this.names.therapistName(p.data?.therapistId ?? ''),
+      width: 170,
+    },
+    {
+      headerName: 'Format',
+      valueGetter: (p) => (p.data ? this.names.modeName(p.data.mode) : ''),
+      width: 120,
     },
     {
       headerName: 'Amount',
@@ -218,7 +227,9 @@ export class BookingsPage {
         Ref: b.id,
         'Session date': b.date,
         'Time (IST)': b.time,
-        Service: serviceName(b.service),
+        Service: this.names.serviceName(b.service),
+        Therapist: this.names.therapistName(b.therapistId),
+        Format: this.names.modeName(b.mode),
         Minutes: b.minutes,
         'Amount (INR)': b.amount,
         Status: BOOKING_STATUS[b.status].label,

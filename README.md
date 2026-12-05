@@ -20,11 +20,11 @@ npm run build        # static output in dist/roomtobreathe-angular/browser
 | Path | What |
 |---|---|
 | `src/app/pages/` | Public pages |
-| `src/admin/` | Admin portal (lazy loaded): login, dashboard, bookings, enquiries, availability, practice settings, admin users |
+| `src/admin/` | Admin portal (lazy loaded): login, dashboard, bookings, enquiries, availability, services, therapists, practice settings, admin users |
 | `src/app/shared/booking.*` | Booking wizard (store and Razorpay) |
 | `src/app/core/data-store.ts` | **Data contract.** `LocalJsonStore` (JSON + localStorage) today; swap in an API store later |
 | `src/app/core/razorpay.service.ts` | Razorpay Checkout loader |
-| `src/app/data/content.ts` | Site copy: services, concerns, FAQs, policies |
+| `src/app/data/content.ts` | Site copy, plus the starting services and therapists (editable in the admin) |
 | `public/data/*.json` | Seed data: settings (availability, payments), demo bookings, enquiries, admin users |
 | `src/styles.css` | Theme (Bootstrap variables plus components) |
 

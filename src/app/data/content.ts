@@ -1,6 +1,16 @@
 // Site copy and settings.
-// TODO: therapist details, phone/WhatsApp, social links, form endpoint and payment links (REQUIREMENTS.md §9)
-import { Booking, Concern, Faq, PolicyItem, Service, Site, Therapist } from './models';
+// TODO: therapist names and credentials, the in-person address, phone/WhatsApp, social links, form endpoint and payment links (REQUIREMENTS.md §9)
+import {
+  Booking,
+  Concern,
+  Faq,
+  InPersonInfo,
+  PolicyItem,
+  Service,
+  SessionMode,
+  Site,
+  Therapist,
+} from './models';
 
 export const SITE: Site = {
   name: 'Room to Breathe',
@@ -23,22 +33,81 @@ export const SITE: Site = {
   freeIntroCall: false,
 };
 
-export const THERAPIST: Therapist = {
-  name: '',
-  role: 'Counselling Psychologist & Founder',
-  credentials: '',
-  bio: [
-    'Every person who reaches out brings a story that deserves patience and care. Our work is grounded in warmth, trust and respect, and in the belief that change becomes possible when people feel truly heard.',
-    "We draw on evidence-informed approaches, including Cognitive Behavioural Therapy, mindfulness-based practices and behavioural activation, and adapt them to each person's pace, culture and circumstances.",
-  ],
-  focus: [
-    'Anxiety & stress',
-    'Low mood & depression',
-    'Relationships & family',
-    'Child & adolescent development',
-    "Women's mental health",
-    'Workplace well-being',
-  ],
+export const MODE_LABELS: Record<SessionMode, string> = {
+  online: 'Online video',
+  in_person: 'In person',
+};
+
+// Starting team. The admin can edit these, add more and set each one's hours.
+// The names are placeholders until the real profiles are in (REQUIREMENTS.md §9).
+export const THERAPISTS: Therapist[] = [
+  {
+    id: 'th-lead',
+    name: 'Lead therapist',
+    role: 'Counselling Psychologist & Founder',
+    credentials: '',
+    rciNumber: '',
+    bio: [
+      'Every person who reaches out brings a story that deserves patience and care. Our work is grounded in warmth, trust and respect, and in the belief that change becomes possible when people feel truly heard.',
+      "We draw on evidence-informed approaches, including Cognitive Behavioural Therapy, mindfulness-based practices and behavioural activation, and adapt them to each person's pace, culture and circumstances.",
+    ],
+    focus: [
+      'Anxiety & stress',
+      'Low mood & depression',
+      'Relationships & family',
+      'Child & adolescent development',
+      "Women's mental health",
+      'Workplace well-being',
+    ],
+    languages: ['English', 'Tamil'],
+    services: ['individual-therapy', 'couple-therapy', 'quick-clarity-connect'],
+    modes: ['online', 'in_person'],
+    weekly: {
+      mon: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
+      tue: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
+      wed: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
+      thu: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
+      fri: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
+      sat: ['10:00', '11:30', '13:00'],
+      sun: [],
+    },
+    daysOff: [],
+    active: true,
+    order: 1,
+  },
+  {
+    id: 'th-associate',
+    name: 'Associate therapist',
+    role: 'Counselling Psychologist',
+    credentials: '',
+    rciNumber: '',
+    bio: [
+      'A calm, steady presence for people working through stress, worry and change. Sessions are practical and paced gently, with space to talk things through.',
+    ],
+    focus: ['Anxiety & stress', 'Low mood & depression', 'Academic & career stress'],
+    languages: ['English', 'Tamil', 'Hindi'],
+    services: ['individual-therapy', 'quick-clarity-connect'],
+    modes: ['online'],
+    weekly: {
+      mon: [],
+      tue: ['16:00', '17:30', '19:00'],
+      wed: [],
+      thu: ['16:00', '17:30', '19:00'],
+      fri: [],
+      sat: ['10:00', '11:30', '14:00', '15:30'],
+      sun: ['10:00', '11:30'],
+    },
+    daysOff: [],
+    active: true,
+    order: 2,
+  },
+];
+
+export const IN_PERSON: InPersonInfo = {
+  location: 'Chennai',
+  address: '',
+  mapUrl: '',
+  note: 'The full address is shared with your booking confirmation.',
 };
 
 export const SERVICES: Service[] = [
@@ -52,7 +121,7 @@ export const SERVICES: Service[] = [
     badge: 'Recommended start',
     icon: 'user',
     points: [
-      'One-to-one, private video session',
+      'One-to-one, online or in person',
       'Tailored to your goals and pace',
       'Evidence-informed approaches',
       'Suitable for adults and adolescents',
@@ -71,6 +140,9 @@ export const SERVICES: Service[] = [
     ],
     durationIso: 'PT60M',
     minutes: 60,
+    modes: ['online', 'in_person'],
+    active: true,
+    order: 1,
   },
   {
     slug: 'couple-therapy',
@@ -101,6 +173,9 @@ export const SERVICES: Service[] = [
     ],
     durationIso: 'PT60M',
     minutes: 60,
+    modes: ['online', 'in_person'],
+    active: true,
+    order: 2,
   },
   {
     slug: 'quick-clarity-connect',
@@ -132,21 +207,15 @@ export const SERVICES: Service[] = [
     ],
     durationIso: 'PT30M',
     minutes: 30,
+    modes: ['online'],
+    active: true,
+    order: 3,
   },
 ];
 
 export const BOOKING: Booking = {
   daysAhead: 21,
   minNoticeHours: 24,
-  weekly: {
-    mon: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
-    tue: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
-    wed: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
-    thu: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
-    fri: ['10:00', '11:30', '14:00', '15:30', '17:00', '18:30'],
-    sat: ['10:00', '11:30', '13:00'],
-    sun: [],
-  },
   paymentLinks: {
     'individual-therapy': '',
     'couple-therapy': '',
@@ -401,7 +470,7 @@ export const CONCERNS: Concern[] = [
     lead: 'In the midst of everything you carry, there is space for you too.',
     intro: [
       'Many women hold a great deal at once: careers, caregiving, family expectations, changing bodies and the quiet pressure to keep everything together. It is easy for your own needs to slip to the end of the list.',
-      'Therapeutic support here is warm, collaborative and unhurried. Sessions are held online from a space that feels safe to you, with guidance that respects your life, your pace and your boundaries.',
+      'Therapeutic support here is warm, collaborative and unhurried. Sessions are held online from a space that feels safe to you, or in person in Chennai, with guidance that respects your life, your pace and your boundaries.',
     ],
     signs: [
       'You feel stretched thin between the roles and responsibilities you carry.',
@@ -613,6 +682,12 @@ export const FAQS: Faq[] = [
     q: 'Is online therapy as effective as meeting in person?',
     a: [
       'For most common concerns, including anxiety, stress, low mood and relationship difficulties, research shows that therapy by video is as effective as in-person sessions. Many people also find it easier to open up from a space where they already feel comfortable.',
+    ],
+  },
+  {
+    q: 'Can I meet my therapist in person?',
+    a: [
+      'Yes. Individual and couple sessions can be held in person at our Chennai practice as well as online. Choose the format when you book; the services and therapists that offer in-person sessions are shown there. The full address is shared with your booking confirmation.',
     ],
   },
   {

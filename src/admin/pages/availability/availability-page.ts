@@ -4,15 +4,16 @@ import {
   OnInit,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgbDateStruct, NgbInputDatepicker } from '@ng-bootstrap/ng-bootstrap';
-import { NgSelectComponent } from '@ng-select/ng-select';
+import { NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-select';
 import { DataStore } from '../../../app/core/data-store';
-import { fmtTime, freeDays, todayIST } from '../../../app/core/availability';
-import { StoreSettings } from '../../../app/data/models';
+import { fmtTime, therapistDays, todayIST } from '../../../app/core/availability';
+import { BlockedDate, StoreSettings, Therapist } from '../../../app/data/models';
 import { AdminAlerts } from '../../core/alerts.service';
 import { fromStruct, toStruct } from '../../core/ngb-dates';
 import { NumbersOnlyDirective } from '../../core/numbers-only.directive';
@@ -41,6 +42,7 @@ const TIMES = Array.from({ length: 65 }, (_, i) => {
   imports: [
     ReactiveFormsModule,
     NgSelectComponent,
+    NgOptionTemplateDirective,
     NgbInputDatepicker,
     NumbersOnlyDirective,
     AdminCard,
@@ -57,6 +59,13 @@ export class AvailabilityPage implements OnInit {
   readonly times = TIMES;
   readonly submitted = signal(false);
   readonly minDate = toStruct(todayIST())!;
+  readonly therapists = this.store.therapists;
+  // ?therapist= when coming from a newly added therapist
+  readonly therapistParam = input<string>(undefined, { alias: 'therapist' });
+  // whose weekly hours are on screen
+  readonly who = new FormControl('', { nonNullable: true });
+  readonly therapistId = signal('');
+  readonly therapist = computed(() => this.therapists().find((t) => t.id === this.therapistId()));
 
   readonly form = this.fb.nonNullable.group({
     weekly: this.fb.record(
@@ -78,6 +87,7 @@ export class AvailabilityPage implements OnInit {
       Validators.max(1440),
     ]),
     blocked: this.fb.array<ReturnType<AvailabilityPage['blockGroup']>>([]),
+    daysOff: this.fb.array<ReturnType<AvailabilityPage['blockGroup']>>([]),
   });
 
   private readonly value = toSignal(this.form.valueChanges, {
@@ -88,11 +98,13 @@ export class AvailabilityPage implements OnInit {
   readonly openSlots = computed(() => {
     this.value();
     const s = this.store.settings();
-    if (!s) return 0;
-    return freeDays(this.toSettings(s), this.store.bookings()).reduce(
-      (n, d) => n + d.slots.length,
-      0,
+    const t = this.therapist();
+    if (!s || !t) return 0;
+    let n = 0;
+    therapistDays(this.toSettings(s), this.toTherapist(t), this.store.bookings()).forEach(
+      (slots) => (n += slots.length),
     );
+    return n;
   });
   readonly weeklyCount = computed(() =>
     Object.values(this.value().weekly ?? {}).reduce(
@@ -113,16 +125,69 @@ export class AvailabilityPage implements OnInit {
     if (!s) return;
     const a = s.availability;
     this.form.patchValue({
-      weekly: Object.fromEntries(DAYS.map((d) => [d.key, [...(a.weekly[d.key] ?? [])]])),
       daysAhead: a.daysAhead,
       minNoticeHours: a.minNoticeHours,
       holdMinutes: a.holdMinutes,
     });
-    s.blocked
+    this.fillDates(this.form.controls.blocked, s.blocked);
+    const first =
+      this.therapists().find((t) => t.id === this.therapistParam()) ??
+      this.therapists().find((t) => t.active) ??
+      this.therapists()[0];
+    if (first) this.showTherapist(first.id);
+    this.form.markAsPristine();
+  }
+
+  private fillDates(arr: typeof this.form.controls.blocked, list: BlockedDate[]) {
+    arr.clear();
+    [...list]
       .filter((b) => b.date >= todayIST())
       .sort((x, y) => x.date.localeCompare(y.date))
-      .forEach((b) => this.form.controls.blocked.push(this.blockGroup(toStruct(b.date), b.reason)));
+      .forEach((b) => arr.push(this.blockGroup(toStruct(b.date), b.reason)));
+  }
+
+  private showTherapist(id: string) {
+    const t = this.therapists().find((x) => x.id === id);
+    if (!t) return;
+    this.therapistId.set(id);
+    this.who.setValue(id, { emitEvent: false });
+    this.form.controls.weekly.patchValue(
+      Object.fromEntries(DAYS.map((d) => [d.key, [...(t.weekly[d.key] ?? [])]])),
+    );
+    this.fillDates(this.form.controls.daysOff, t.daysOff ?? []);
+  }
+
+  // switching therapist: don't lose unsaved edits without asking
+  async switchTherapist(id: string | null): Promise<void> {
+    if (!id || id === this.therapistId()) return;
+    if (
+      this.form.dirty &&
+      !(await this.alerts.confirm(
+        'Discard unsaved changes?',
+        `Your changes for ${this.therapist()?.name} have not been saved.`,
+        'Discard',
+        'warning',
+      ))
+    ) {
+      this.who.setValue(this.therapistId(), { emitEvent: false });
+      return;
+    }
+    this.showTherapist(id);
+    this.resetRules();
     this.form.markAsPristine();
+    this.submitted.set(false);
+  }
+
+  // reset the shared rules to what is saved, so a discard is a full discard
+  private resetRules() {
+    const s = this.store.settings();
+    if (!s) return;
+    this.form.patchValue({
+      daysAhead: s.availability.daysAhead,
+      minNoticeHours: s.availability.minNoticeHours,
+      holdMinutes: s.availability.holdMinutes,
+    });
+    this.fillDates(this.form.controls.blocked, s.blocked);
   }
 
   weeklyControl(key: string) {
@@ -147,13 +212,13 @@ export class AvailabilityPage implements OnInit {
     this.form.markAsDirty();
   }
 
-  addBlock(): void {
-    this.form.controls.blocked.push(this.blockGroup());
+  addBlock(list: 'blocked' | 'daysOff' = 'blocked'): void {
+    this.form.controls[list].push(this.blockGroup());
     this.form.markAsDirty();
   }
 
-  async removeBlock(i: number): Promise<void> {
-    const g = this.form.controls.blocked.at(i);
+  async removeBlock(i: number, list: 'blocked' | 'daysOff' = 'blocked'): Promise<void> {
+    const g = this.form.controls[list].at(i);
     const d = g.controls.date.value;
     if (
       d &&
@@ -163,7 +228,7 @@ export class AvailabilityPage implements OnInit {
       ))
     )
       return;
-    this.form.controls.blocked.removeAt(i);
+    this.form.controls[list].removeAt(i);
     this.form.markAsDirty();
   }
 
@@ -172,27 +237,41 @@ export class AvailabilityPage implements OnInit {
     return c.invalid && (c.touched || this.submitted());
   }
 
-  private toSettings(cur: StoreSettings): StoreSettings {
-    const v = this.form.getRawValue();
-    const weekly = Object.fromEntries(
-      DAYS.map((d) => [d.key, [...((v.weekly[d.key] as string[]) ?? [])].sort()]),
-    );
-    const past = cur.blocked.filter((b) => b.date < todayIST());
-    const upcoming = v.blocked
+  // past dates are kept as they were; the form only shows upcoming ones
+  private mergeDates(
+    saved: BlockedDate[],
+    rows: { date: NgbDateStruct | null; reason: string }[],
+  ): BlockedDate[] {
+    const past = saved.filter((b) => b.date < todayIST());
+    const upcoming = rows
       .filter((b) => b.date)
       .map((b) => ({ date: fromStruct(b.date), reason: b.reason.trim() }));
-    const blocked = [...past, ...upcoming]
+    return [...past, ...upcoming]
       .filter((b, i, all) => all.findIndex((x) => x.date === b.date) === i)
       .sort((x, y) => x.date.localeCompare(y.date));
+  }
+
+  private toTherapist(cur: Therapist): Therapist {
+    const v = this.form.getRawValue();
+    return {
+      ...cur,
+      weekly: Object.fromEntries(
+        DAYS.map((d) => [d.key, [...((v.weekly[d.key] as string[]) ?? [])].sort()]),
+      ),
+      daysOff: this.mergeDates(cur.daysOff ?? [], v.daysOff),
+    };
+  }
+
+  private toSettings(cur: StoreSettings): StoreSettings {
+    const v = this.form.getRawValue();
     return {
       ...cur,
       availability: {
-        weekly,
         daysAhead: Number(v.daysAhead) || 1,
         minNoticeHours: Number(v.minNoticeHours) || 0,
         holdMinutes: Number(v.holdMinutes) || 15,
       },
-      blocked,
+      blocked: this.mergeDates(cur.blocked, v.blocked),
     };
   }
 
@@ -208,12 +287,15 @@ export class AvailabilityPage implements OnInit {
     }
     const cur = this.store.settings()!;
     const next = this.toSettings(cur);
+    const t = this.therapist();
+    const nextT = t ? this.toTherapist(t) : undefined;
     const clashes = this.store
       .bookings()
       .filter(
         (b) =>
           (b.status === 'confirmed' || b.status === 'pending_payment') &&
-          next.blocked.some((x) => x.date === b.date),
+          (next.blocked.some((x) => x.date === b.date) ||
+            (b.therapistId === nextT?.id && nextT.daysOff.some((x) => x.date === b.date))),
       ).length;
     const text = clashes
       ? `${clashes} existing booking(s) fall on a day off. They are not changed; reschedule them from Bookings.`
@@ -228,7 +310,11 @@ export class AvailabilityPage implements OnInit {
     )
       return;
     await this.store.saveSettings(next);
+    if (nextT) await this.store.saveTherapist(nextT);
     this.form.markAsPristine();
-    void this.alerts.success('Availability saved', `${this.openSlots()} open slots for clients`);
+    void this.alerts.success(
+      'Availability saved',
+      nextT ? `${this.openSlots()} open slots with ${nextT.name}` : 'Booking rules updated',
+    );
   }
 }

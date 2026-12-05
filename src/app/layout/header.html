@@ -57,7 +57,7 @@
               id="dd-services"
               [class.show]="openDropdown() === 'services'"
             >
-              @for (s of services; track s.slug) {
+              @for (s of services(); track s.slug) {
                 <a class="dropdown-item" [routerLink]="['/service-page', s.slug]">
                   <span class="dd-icon"><app-icon [name]="s.icon" /></span>
                   <span>

@@ -114,8 +114,9 @@
           @for (b of a.today; track b.id) {
             <li>
               <span class="badge text-bg-success">Today</span>
-              {{ b.name }} at {{ when(b).split(', ')[1] }} ({{ serviceName(b.service) }})
-              @if (b.meetingLink) {
+              {{ b.name }} at {{ when(b).split(', ')[1] }} ({{ names.serviceName(b.service) }},
+              {{ names.therapistName(b.therapistId) }}, {{ names.modeName(b.mode) | lowercase }})
+              @if (b.mode === 'online' && b.meetingLink) {
                 ·
                 <a [href]="b.meetingLink" target="_blank" rel="noopener">Join session</a>
               }
@@ -157,6 +158,13 @@
     >
       <admin-bar-chart [data]="weekly()" caption="Sessions per week" [height]="220" />
     </admin-card>
+    <admin-card
+      heading="Sessions by therapist"
+      subtitle="In the selected period, excluding cancellations"
+      icon="☺"
+    >
+      <admin-bar-chart [data]="byTherapist()" orientation="bar" caption="Sessions by therapist" />
+    </admin-card>
   </div>
   <div class="col-xl-5">
     <admin-card
@@ -177,6 +185,12 @@
               [queryParams]="{ id: b.id }"
             >
               {{ b.name }}
+              <span class="text-body-secondary">
+                · {{ names.therapistName(b.therapistId) }}
+                @if (b.mode === 'in_person') {
+                  · in person
+                }
+              </span>
             </a>
             <span class="badge rounded-pill text-bg-{{ statusOf[b.status].color }}">
               {{ statusOf[b.status].label }}

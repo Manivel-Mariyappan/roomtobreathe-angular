@@ -2,7 +2,16 @@ import { Injectable, PLATFORM_ID, Signal, computed, inject, signal } from '@angu
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { AdminUser, BookingRecord, Enquiry, StoreData, StoreSettings } from '../data/models';
+import {
+  AdminUser,
+  BookingRecord,
+  Enquiry,
+  Service,
+  StoreData,
+  StoreSettings,
+  Therapist,
+} from '../data/models';
+import { IN_PERSON, SERVICES, THERAPISTS } from '../data/content';
 import { occupies } from './availability';
 
 export type NewBooking = Omit<
@@ -21,6 +30,8 @@ export abstract class DataStore {
   abstract readonly enquiries: Signal<Enquiry[]>;
   abstract readonly settings: Signal<StoreSettings | null>;
   abstract readonly users: Signal<AdminUser[]>;
+  abstract readonly services: Signal<Service[]>;
+  abstract readonly therapists: Signal<Therapist[]>;
   abstract load(): Promise<void>;
   abstract createBooking(b: NewBooking): Promise<BookingRecord>;
   abstract updateBooking(id: string, patch: Partial<BookingRecord>): Promise<BookingRecord>;
@@ -30,12 +41,46 @@ export abstract class DataStore {
   abstract deleteEnquiry(id: string): Promise<void>;
   abstract saveSettings(s: StoreSettings): Promise<void>;
   abstract upsertUser(u: AdminUser): Promise<void>;
+  abstract saveService(svc: Service, previousSlug?: string): Promise<void>;
+  abstract saveTherapist(t: Therapist): Promise<void>;
   abstract exportJson(): string;
   abstract importJson(text: string): Promise<void>;
   abstract reset(): Promise<void>;
 }
 
 const KEY = 'rtb-store-v1';
+const VERSION = 2;
+const bySlotTime = (x: BookingRecord, y: BookingRecord) =>
+  (x.date + x.time).localeCompare(y.date + y.time);
+const byOrder = <T extends { order: number }>(list: T[]) =>
+  [...list].sort((a, b) => a.order - b.order);
+
+// Brings older saves up to date. Version 1 had one weekly timetable and no services,
+// therapists or session modes, so that timetable becomes the lead therapist's.
+function upgrade(d: StoreData): StoreData {
+  const settings = structuredClone(d.settings) as StoreSettings & {
+    availability: { weekly?: Record<string, string[]> };
+  };
+  let therapists = Array.isArray(d.therapists) ? d.therapists : structuredClone(THERAPISTS);
+  const oldWeekly = settings.availability.weekly;
+  if (oldWeekly && !Array.isArray(d.therapists))
+    therapists = therapists.map((t, i) => (i === 0 ? { ...t, weekly: oldWeekly } : t));
+  delete settings.availability.weekly;
+  settings.inPerson ??= { ...IN_PERSON };
+  const lead = therapists[0]?.id ?? '';
+  return {
+    ...d,
+    version: VERSION,
+    settings,
+    services: Array.isArray(d.services) ? d.services : structuredClone(SERVICES),
+    therapists,
+    bookings: d.bookings.map((b) => ({
+      ...b,
+      therapistId: b.therapistId || lead,
+      mode: b.mode || 'online',
+    })),
+  };
+}
 const ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newId = (prefix: string, n = 5) =>
   prefix +
@@ -55,6 +100,8 @@ export class LocalJsonStore extends DataStore {
   readonly enquiries = computed(() => this.data()?.enquiries ?? []);
   readonly settings = computed(() => this.data()?.settings ?? null);
   readonly users = computed(() => this.data()?.users ?? []);
+  readonly services = computed(() => byOrder(this.data()?.services ?? []));
+  readonly therapists = computed(() => byOrder(this.data()?.therapists ?? []));
 
   load(): Promise<void> {
     if (!this.browser) return Promise.resolve();
@@ -67,7 +114,7 @@ export class LocalJsonStore extends DataStore {
       // data saved before admin users existed: add the seed users
       if (!Array.isArray(saved.users))
         saved.users = await firstValueFrom(this.http.get<AdminUser[]>('data/users.json'));
-      this.data.set(saved);
+      this.data.set(saved.version === VERSION ? saved : upgrade(saved));
       this.persist();
       return;
     }
@@ -82,7 +129,15 @@ export class LocalJsonStore extends DataStore {
       firstValueFrom(this.http.get<Enquiry[]>('data/enquiries.json')),
       firstValueFrom(this.http.get<AdminUser[]>('data/users.json')),
     ]);
-    return { version: 1, settings, bookings, enquiries, users };
+    return upgrade({
+      version: VERSION,
+      settings,
+      services: structuredClone(SERVICES),
+      therapists: structuredClone(THERAPISTS),
+      bookings,
+      enquiries,
+      users,
+    });
   }
 
   private read(): StoreData | null {
@@ -111,7 +166,10 @@ export class LocalJsonStore extends DataStore {
     const d = await this.need();
     const clash = d.bookings.find(
       (x) =>
-        x.date === b.date && x.time === b.time && occupies(x, d.settings.availability.holdMinutes),
+        x.therapistId === b.therapistId &&
+        x.date === b.date &&
+        x.time === b.time &&
+        occupies(x, d.settings.availability.holdMinutes),
     );
     if (clash) throw new Error('SLOT_TAKEN');
     const rec: BookingRecord = {
@@ -125,9 +183,7 @@ export class LocalJsonStore extends DataStore {
     };
     this.mutate((s) => ({
       ...s,
-      bookings: [...s.bookings, rec].sort((x, y) =>
-        (x.date + x.time).localeCompare(y.date + y.time),
-      ),
+      bookings: [...s.bookings, rec].sort(bySlotTime),
     }));
     return rec;
   }
@@ -139,7 +195,7 @@ export class LocalJsonStore extends DataStore {
       ...s,
       bookings: s.bookings
         .map((b) => (b.id === id ? (out = { ...b, ...patch, id }) : b))
-        .sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time)),
+        .sort(bySlotTime),
     }));
     if (!out) throw new Error('Booking not found');
     return out;
@@ -193,6 +249,40 @@ export class LocalJsonStore extends DataStore {
     }));
   }
 
+  async saveService(svc: Service, previousSlug = svc.slug) {
+    await this.need();
+    this.mutate((s) => {
+      const exists = s.services.some((x) => x.slug === previousSlug);
+      const renamed = previousSlug !== svc.slug;
+      return {
+        ...s,
+        services: exists
+          ? s.services.map((x) => (x.slug === previousSlug ? svc : x))
+          : [...s.services, svc],
+        // keep bookings and therapists pointing at the service if its slug changed
+        bookings: renamed
+          ? s.bookings.map((b) => (b.service === previousSlug ? { ...b, service: svc.slug } : b))
+          : s.bookings,
+        therapists: renamed
+          ? s.therapists.map((t) => ({
+              ...t,
+              services: t.services.map((x) => (x === previousSlug ? svc.slug : x)),
+            }))
+          : s.therapists,
+      };
+    });
+  }
+
+  async saveTherapist(t: Therapist) {
+    await this.need();
+    this.mutate((s) => ({
+      ...s,
+      therapists: s.therapists.some((x) => x.id === t.id)
+        ? s.therapists.map((x) => (x.id === t.id ? t : x))
+        : [...s.therapists, t],
+    }));
+  }
+
   exportJson(): string {
     return JSON.stringify(this.data(), null, 2);
   }
@@ -201,11 +291,12 @@ export class LocalJsonStore extends DataStore {
     const d = JSON.parse(text) as StoreData;
     if (!d || !d.settings || !Array.isArray(d.bookings) || !Array.isArray(d.enquiries))
       throw new Error('This file is not a Room to Breathe data export.');
-    this.data.set({
-      ...d,
-      users: Array.isArray(d.users) && d.users.length ? d.users : this.users(),
-      version: 1,
-    });
+    this.data.set(
+      upgrade({
+        ...d,
+        users: Array.isArray(d.users) && d.users.length ? d.users : this.users(),
+      }),
+    );
     this.persist();
   }
 

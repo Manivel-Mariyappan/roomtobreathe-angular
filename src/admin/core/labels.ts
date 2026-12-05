@@ -1,5 +1,4 @@
 import { BookingStatus, EnquiryStatus, PaymentStatus } from '../../app/data/models';
-import { SERVICES } from '../../app/data/content';
 
 // Labels and Bootstrap badge colours (text-bg-*) for the grids and forms.
 export const BOOKING_STATUS: Record<BookingStatus, { label: string; color: string }> = {
@@ -33,7 +32,10 @@ export const SESSION_FOR = [
   'A family member',
 ];
 
-export const serviceName = (slug: string) => SERVICES.find((s) => s.slug === slug)?.name ?? slug;
+export const MODES = [
+  { id: 'online', label: 'Online video' },
+  { id: 'in_person', label: 'In person' },
+] as const;
 
 // ₹2,000
 export const formatInr = (n: number) => '₹' + Math.round(n || 0).toLocaleString('en-IN');

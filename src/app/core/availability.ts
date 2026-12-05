@@ -1,4 +1,4 @@
-import { BookingRecord, StoreSettings } from '../data/models';
+import { BookingRecord, SessionMode, StoreSettings, Therapist } from '../data/models';
 
 export interface Day {
   iso: string;
@@ -32,31 +32,86 @@ export function occupies(b: BookingRecord, holdMinutes: number, now = Date.now()
   return false;
 }
 
-export function freeDays(
+export interface SlotQuery {
+  service: string;
+  mode: SessionMode;
+  therapistId?: string; // empty means anyone who offers the service
+  ignoreId?: string; // a booking to leave out, e.g. the one being edited
+  now?: number;
+}
+
+// therapists who take this service in this format
+export function eligible(therapists: Therapist[], service: string, mode: SessionMode): Therapist[] {
+  return therapists
+    .filter((t) => t.active && t.services.includes(service) && t.modes.includes(mode))
+    .sort((a, b) => a.order - b.order);
+}
+
+// open start times for one therapist, by date
+export function therapistDays(
   s: StoreSettings,
+  t: Therapist,
   bookings: BookingRecord[],
   now = Date.now(),
   ignoreId = '',
-): Day[] {
+): Map<string, string[]> {
   const a = s.availability;
-  const blocked = new Set(s.blocked.map((b) => b.date));
+  const off = new Set([...s.blocked, ...(t.daysOff ?? [])].map((b) => b.date));
   const taken = new Set(
     bookings
-      .filter((b) => b.id !== ignoreId && occupies(b, a.holdMinutes, now))
+      .filter((b) => b.therapistId === t.id && b.id !== ignoreId && occupies(b, a.holdMinutes, now))
       .map((b) => `${b.date} ${b.time}`),
   );
   const start = todayIST(now);
-  const out: Day[] = [];
+  const out = new Map<string, string[]>();
   for (let k = 0; k < a.daysAhead; k++) {
     const iso = addDays(start, k);
-    if (blocked.has(iso)) continue;
+    if (off.has(iso)) continue;
     const dow = new Date(iso + 'T00:00:00Z').getUTCDay();
-    const slots = (a.weekly[DAY_KEYS[dow]] ?? []).filter(
+    const slots = (t.weekly[DAY_KEYS[dow]] ?? []).filter(
       (hm) => !taken.has(`${iso} ${hm}`) && slotStart(iso, hm) - now >= a.minNoticeHours * 3600000,
     );
-    if (slots.length) out.push({ iso, slots });
+    if (slots.length) out.set(iso, slots);
   }
   return out;
+}
+
+// What the booking page offers: with no therapist chosen, a time shows if anyone is free.
+export function freeDays(
+  s: StoreSettings,
+  therapists: Therapist[],
+  bookings: BookingRecord[],
+  q: SlotQuery,
+): Day[] {
+  const pool = eligible(therapists, q.service, q.mode).filter(
+    (t) => !q.therapistId || t.id === q.therapistId,
+  );
+  const merged = new Map<string, Set<string>>();
+  for (const t of pool)
+    for (const [iso, slots] of therapistDays(s, t, bookings, q.now, q.ignoreId)) {
+      const set = merged.get(iso) ?? new Set<string>();
+      slots.forEach((x) => set.add(x));
+      merged.set(iso, set);
+    }
+  return [...merged.entries()]
+    .sort(([x], [y]) => x.localeCompare(y))
+    .map(([iso, set]) => ({ iso, slots: [...set].sort() }));
+}
+
+// For "no preference": the first free therapist, preferring whoever has fewer sessions that day.
+export function pickTherapist(
+  s: StoreSettings,
+  therapists: Therapist[],
+  bookings: BookingRecord[],
+  q: SlotQuery & { date: string; time: string },
+): Therapist | undefined {
+  const load = (id: string) =>
+    bookings.filter((b) => b.therapistId === id && b.date === q.date && b.status !== 'cancelled')
+      .length;
+  return eligible(therapists, q.service, q.mode)
+    .filter((t) => !q.therapistId || t.id === q.therapistId)
+    .filter((t) => therapistDays(s, t, bookings, q.now, q.ignoreId).get(q.date)?.includes(q.time))
+    .sort((a, b) => load(a.id) - load(b.id) || a.order - b.order)[0];
 }
 
 export function fmtDate(

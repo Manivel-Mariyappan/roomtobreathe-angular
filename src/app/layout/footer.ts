@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, HostListener, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SERVICES, SITE } from '../data/content';
+import { SITE } from '../data/content';
+import { Catalog } from '../core/catalog';
 import { Icon } from '../shared/icon';
 
 @Component({
@@ -11,7 +12,8 @@ import { Icon } from '../shared/icon';
 })
 export class Footer {
   protected readonly site = SITE;
-  protected readonly services = SERVICES;
+  protected readonly catalog = inject(Catalog);
+  protected readonly services = this.catalog.services;
   protected readonly year = new Date().getFullYear();
   protected readonly socials = Object.entries(SITE.social).filter(([, url]) => !!url);
   protected readonly phoneHref = 'tel:' + SITE.phone.replace(/\s/g, '');

@@ -142,8 +142,71 @@
   </div>
 
   <admin-card
+    heading="In-person sessions"
+    subtitle="Where clients meet you for in-person sessions"
+    icon="⌂"
+    [required]="offersInPerson()"
+  >
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label" for="s-loc">
+          Area shown on the website
+          @if (offersInPerson()) {
+            <span class="text-danger">*</span>
+          }
+        </label>
+        <input
+          id="s-loc"
+          class="form-control"
+          formControlName="location"
+          placeholder="e.g. Anna Nagar, Chennai"
+          [class.is-invalid]="invalid('location')"
+        />
+        <div class="invalid-feedback">Needed while a service is offered in person.</div>
+      </div>
+      <div class="col-md-7">
+        <label class="form-label" for="s-map">Map link</label>
+        <input
+          id="s-map"
+          class="form-control"
+          formControlName="mapUrl"
+          placeholder="https://maps.app.goo.gl/…"
+          [class.is-invalid]="invalid('mapUrl')"
+        />
+        <div class="invalid-feedback">Enter the full link, starting with https://</div>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="s-addr">Full address</label>
+        <textarea
+          id="s-addr"
+          class="form-control"
+          rows="2"
+          formControlName="address"
+          placeholder="Door number, street, area, city, PIN"
+          [class.is-invalid]="invalid('address')"
+        ></textarea>
+        <div class="invalid-feedback">Up to 300 characters.</div>
+        <div class="form-text">
+          Shown to clients after they book, and in the confirmation email and calendar invite.
+        </div>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="s-note">Note for clients</label>
+        <input
+          id="s-note"
+          class="form-control"
+          formControlName="note"
+          placeholder="e.g. Parking is available on the side street."
+          [class.is-invalid]="invalid('note')"
+        />
+        <div class="invalid-feedback">Up to 200 characters.</div>
+      </div>
+    </div>
+  </admin-card>
+
+  <admin-card
     heading="Data and backup"
-    subtitle="Bookings, enquiries, settings and users in this browser"
+    subtitle="Bookings, enquiries, services, therapists, settings and users in this browser"
     icon="⇪"
   >
     <div class="d-flex flex-wrap gap-2">
@@ -166,6 +229,7 @@
     </div>
     <div card-footer>
       {{ store.bookings().length }} bookings · {{ store.enquiries().length }} enquiries ·
+      {{ store.services().length }} services · {{ store.therapists().length }} therapists ·
       {{ store.users().length }} users. The same JSON file can be imported into the backend later.
     </div>
   </admin-card>

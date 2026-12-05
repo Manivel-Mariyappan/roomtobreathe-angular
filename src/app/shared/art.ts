@@ -13,8 +13,7 @@ const PALETTES = [
     <span [innerHTML]="svg()"></span>
     @if (captionTitle()) {
       <div class="art-caption">
-        <strong>{{ captionTitle() }}</strong
-        >{{ captionText() }}
+        <strong>{{ captionTitle() }}</strong>{{ captionText() }}
       </div>
     }
   </div>`,

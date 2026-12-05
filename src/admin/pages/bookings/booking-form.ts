@@ -9,22 +9,22 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgbActiveOffcanvas, NgbDateStruct, NgbInputDatepicker } from '@ng-bootstrap/ng-bootstrap';
-import { NgSelectComponent } from '@ng-select/ng-select';
+import { NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-select';
 import { DataStore } from '../../../app/core/data-store';
 import { DAY_KEYS, fmtDate, fmtTime, occupies, todayIST } from '../../../app/core/availability';
-import { SERVICES } from '../../../app/data/content';
-import { BookingRecord, BookingStatus, PaymentStatus } from '../../../app/data/models';
+import { BookingRecord, BookingStatus, PaymentStatus, SessionMode } from '../../../app/data/models';
 import { AdminAlerts } from '../../core/alerts.service';
 import {
   BOOKING_STATUS,
   BOOKING_STATUS_KEYS,
   PAYMENT_METHODS,
   PAYMENT_STATUS,
+  MODES,
   SESSION_FOR,
   formatInr,
-  serviceName,
   tenDigits,
 } from '../../core/labels';
+import { Lookups } from '../../core/lookups';
 import { fromStruct, toStruct } from '../../core/ngb-dates';
 import { NumbersOnlyDirective } from '../../core/numbers-only.directive';
 import { AdminCard } from '../../shared/admin-card';
@@ -44,6 +44,7 @@ const ALL_TIMES = Array.from(
   imports: [
     ReactiveFormsModule,
     NgSelectComponent,
+    NgOptionTemplateDirective,
     NgbInputDatepicker,
     NumbersOnlyDirective,
     AdminCard,
@@ -55,6 +56,7 @@ export class BookingForm implements OnInit {
   private readonly store = inject(DataStore);
   private readonly fb = inject(FormBuilder);
   private readonly alerts = inject(AdminAlerts);
+  private readonly names = inject(Lookups);
   readonly offcanvas = inject(NgbActiveOffcanvas);
   readonly formatInr = formatInr;
   readonly formatDateTime = formatDateTime;
@@ -63,10 +65,16 @@ export class BookingForm implements OnInit {
   booking: BookingRecord | null = null;
 
   readonly submitted = signal(false);
-  readonly services = SERVICES.map((s) => ({
-    id: s.slug,
-    label: `${s.name} · ${s.duration} · ${formatInr(s.price)}`,
-  }));
+  // active services, plus the booking's own one if it has since been switched off
+  readonly services = computed(() =>
+    this.store
+      .services()
+      .filter((s) => s.active || s.slug === this.booking?.service)
+      .map((s) => ({
+        id: s.slug,
+        label: `${s.name} · ${s.duration} · ${formatInr(s.price)}`,
+      })),
+  );
   readonly statuses = BOOKING_STATUS_KEYS.map((k) => ({ id: k, label: BOOKING_STATUS[k].label }));
   readonly payStatuses = (Object.keys(PAYMENT_STATUS) as PaymentStatus[]).map((k) => ({
     id: k,
@@ -78,6 +86,8 @@ export class BookingForm implements OnInit {
 
   readonly form = this.fb.group({
     service: this.fb.control<string | null>(null, Validators.required),
+    mode: this.fb.nonNullable.control<SessionMode>('online'),
+    therapistId: this.fb.control<string | null>(null, Validators.required),
     date: this.fb.control<NgbDateStruct | null>(null, Validators.required),
     time: this.fb.control<string | null>(null, Validators.required),
     meetingLink: this.fb.nonNullable.control('', Validators.pattern(/^(https:\/\/\S+)?$/)),
@@ -99,19 +109,49 @@ export class BookingForm implements OnInit {
     initialValue: this.form.getRawValue(),
   });
 
-  readonly dateIso = computed(() => fromStruct(this.value().date));
-  readonly blocked = computed(
-    () => this.store.settings()?.blocked.find((b) => b.date === this.dateIso()) ?? null,
+  readonly service = computed(() =>
+    this.store.services().find((s) => s.slug === this.value().service),
   );
+  readonly modes = computed(() =>
+    MODES.filter((m) => (this.service()?.modes ?? ['online']).includes(m.id)),
+  );
+  readonly inPerson = computed(() => this.store.settings()?.inPerson);
+  readonly isOnline = computed(() => this.value().mode !== 'in_person');
+  readonly therapist = computed(() =>
+    this.store.therapists().find((t) => t.id === this.value().therapistId),
+  );
+  // who takes this service in this format (the booking's own therapist always stays listed)
+  readonly therapists = computed(() => {
+    const v = this.value();
+    return this.store
+      .therapists()
+      .filter(
+        (t) =>
+          t.id === this.booking?.therapistId ||
+          (t.active &&
+            t.services.includes(v.service ?? '') &&
+            t.modes.includes(v.mode ?? 'online')),
+      )
+      .map((t) => ({ id: t.id, label: t.name, role: t.role }));
+  });
 
-  // weekly times for the chosen day, with booked ones disabled
+  readonly dateIso = computed(() => fromStruct(this.value().date));
+  // a practice closure or the therapist's own day off
+  readonly blocked = computed(() => {
+    const iso = this.dateIso();
+    return (
+      this.store.settings()?.blocked.find((b) => b.date === iso) ??
+      this.therapist()?.daysOff.find((b) => b.date === iso) ??
+      null
+    );
+  });
+
+  // the therapist's times for the chosen day, with their booked ones disabled
   readonly times = computed(() => {
     const iso = this.dateIso();
-    if (!iso) return [];
-    const weekly =
-      this.store.settings()?.availability.weekly[
-        DAY_KEYS[new Date(iso + 'T00:00:00Z').getUTCDay()]
-      ] ?? [];
+    const t = this.therapist();
+    if (!iso || !t) return [];
+    const weekly = t.weekly[DAY_KEYS[new Date(iso + 'T00:00:00Z').getUTCDay()]] ?? [];
     const base = weekly.length ? weekly : ALL_TIMES;
     const list = [
       ...new Set([...base, ...(this.booking?.date === iso ? [this.booking.time] : [])]),
@@ -120,7 +160,13 @@ export class BookingForm implements OnInit {
     const taken = new Map(
       this.store
         .bookings()
-        .filter((b) => b.date === iso && b.id !== this.booking?.id && occupies(b, hold))
+        .filter(
+          (b) =>
+            b.therapistId === t.id &&
+            b.date === iso &&
+            b.id !== this.booking?.id &&
+            occupies(b, hold),
+        )
         .map((b) => [b.time, b.name]),
     );
     return list.map((t) => ({
@@ -130,20 +176,25 @@ export class BookingForm implements OnInit {
     }));
   });
 
-  readonly price = computed(
-    () => SERVICES.find((s) => s.slug === this.value().service)?.price ?? 0,
-  );
+  readonly price = computed(() => this.service()?.price ?? 0);
   readonly isPaid = computed(() => this.value().paymentStatus !== 'unpaid');
 
   // greys out blocked days in the calendar
-  readonly markBlocked = (d: NgbDateStruct) =>
-    !!this.store.settings()?.blocked.some((b) => b.date === fromStruct(d));
+  readonly markBlocked = (d: NgbDateStruct) => {
+    const iso = fromStruct(d);
+    return (
+      !!this.store.settings()?.blocked.some((b) => b.date === iso) ||
+      !!this.therapist()?.daysOff.some((b) => b.date === iso)
+    );
+  };
 
   ngOnInit(): void {
     const b = this.booking;
     if (b) {
       this.form.patchValue({
         service: b.service,
+        mode: b.mode,
+        therapistId: b.therapistId,
         date: toStruct(b.date),
         time: b.time,
         meetingLink: b.meetingLink,
@@ -163,11 +214,20 @@ export class BookingForm implements OnInit {
     } else {
       this.form.patchValue({ date: toStruct(todayIST()) });
     }
-    // a new service sets the default fee; the time must be picked again for a new date
+    // a new service sets the default fee and may rule out the format or therapist;
+    // the time must be picked again for a new date or therapist
     this.form.controls.service.valueChanges.subscribe((slug) => {
-      const s = SERVICES.find((x) => x.slug === slug);
-      if (s) this.form.controls.amount.setValue(s.price);
+      const s = this.store.services().find((x) => x.slug === slug);
+      if (!s) return;
+      this.form.controls.amount.setValue(s.price);
+      if (!s.modes.includes(this.form.controls.mode.value))
+        this.form.controls.mode.setValue(s.modes[0]);
+      this.fitTherapist();
     });
+    this.form.controls.mode.valueChanges.subscribe(() => this.fitTherapist());
+    this.form.controls.therapistId.valueChanges.subscribe(() =>
+      this.form.controls.time.setValue(null),
+    );
     this.form.controls.date.valueChanges.subscribe(() => this.form.controls.time.setValue(null));
     // paid / refunded needs a payment method
     this.form.controls.paymentStatus.valueChanges.subscribe((st) => {
@@ -178,6 +238,14 @@ export class BookingForm implements OnInit {
     });
     if (b && b.payment.status !== 'unpaid')
       this.form.controls.paymentMethod.setValidators(Validators.required);
+  }
+
+  // keep the therapist if they still fit, otherwise pick the only one, or none
+  private fitTherapist() {
+    const c = this.form.controls.therapistId;
+    const list = this.therapists();
+    if (list.some((t) => t.id === c.value)) return;
+    c.setValue(list.length === 1 ? list[0].id : null);
   }
 
   invalid(name: keyof typeof this.form.controls): boolean {
@@ -191,24 +259,24 @@ export class BookingForm implements OnInit {
     if (this.form.invalid) {
       void this.alerts.error(
         'Please check the form',
-        'Service, date, time, client name, a valid email and a valid 10-digit mobile number are required. A paid booking needs a payment method, and the video link must start with https://.',
+        'Service, therapist, date, time, client name, a valid email and a valid 10-digit mobile number are required. A paid booking needs a payment method, and the video link must start with https://.',
       );
       return;
     }
     const v = this.form.getRawValue();
     const date = fromStruct(v.date);
-    const s = SERVICES.find((x) => x.slug === v.service)!;
+    const s = this.service()!;
     if (this.times().find((t) => t.id === v.time)?.disabled) {
       void this.alerts.error(
         'Time not available',
-        `${fmtTime(v.time!)} on ${fmtDate(date)} is already booked. Choose another time.`,
+        `${this.therapist()?.name} already has ${fmtTime(v.time!)} on ${fmtDate(date)} booked. Choose another time.`,
       );
       return;
     }
     if (
       this.blocked() &&
       !(await this.alerts.confirm(
-        'This date is blocked',
+        'This day is marked off',
         `${fmtDate(date)} is marked as ${this.blocked()!.reason || 'unavailable'}. Save the booking anyway?`,
         'Save anyway',
         'warning',
@@ -227,6 +295,8 @@ export class BookingForm implements OnInit {
     const prev = this.booking?.payment;
     const fields = {
       service: s.slug,
+      therapistId: v.therapistId!,
+      mode: v.mode,
       minutes: s.minutes,
       date,
       time: v.time!,
@@ -238,7 +308,7 @@ export class BookingForm implements OnInit {
       firstSession: v.firstSession,
       notes: v.notes.trim(),
       status: v.status,
-      meetingLink: v.meetingLink.trim(),
+      meetingLink: v.mode === 'online' ? v.meetingLink.trim() : '',
       adminNotes: v.adminNotes.trim(),
       payment: {
         status: v.paymentStatus,
@@ -295,10 +365,12 @@ export class BookingForm implements OnInit {
         ? 'Thank you for booking with Room to Breathe. Your session is confirmed.'
         : 'Thank you for your booking request with Room to Breathe.',
       '',
-      `Session: ${serviceName(b.service)} (${b.minutes} minutes)`,
+      `Session: ${this.names.serviceName(b.service)} (${b.minutes} minutes)`,
+      `Therapist: ${this.names.therapistName(b.therapistId)}`,
       `Date and time: ${fmtDate(b.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${fmtTime(b.time)} IST`,
       `Booking reference: ${b.id}`,
-      ...(b.meetingLink ? [`Video link: ${b.meetingLink}`] : []),
+      ...(b.mode === 'in_person' ? this.placeLines() : []),
+      ...(b.mode === 'online' && b.meetingLink ? [`Video link: ${b.meetingLink}`] : []),
       ...(paid
         ? []
         : [
@@ -306,7 +378,9 @@ export class BookingForm implements OnInit {
             `To confirm your appointment, please complete the session fee of ${formatInr(b.amount)}.`,
           ]),
       '',
-      'Please join from a private, quiet space. If you need to reschedule, reply to this email at least 5 hours before your session.',
+      b.mode === 'in_person'
+        ? 'Please arrive five minutes early. If you need to reschedule, reply to this email at least 5 hours before your session.'
+        : 'Please join from a private, quiet space. If you need to reschedule, reply to this email at least 5 hours before your session.',
       '',
       'Warm regards,',
       'Room to Breathe',
@@ -314,9 +388,18 @@ export class BookingForm implements OnInit {
     return `mailto:${b.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
   }
 
+  private placeLines(): string[] {
+    const p = this.store.settings()?.inPerson;
+    if (!p) return [];
+    return [
+      `Where: ${p.address || p.location} (in person)`,
+      ...(p.mapUrl ? [`Map: ${p.mapUrl}`] : []),
+    ];
+  }
+
   whatsapp(): string {
     const b = this.booking!;
-    const text = `Hello ${b.name.split(' ')[0]}, this is Room to Breathe about your ${serviceName(b.service)} session on ${fmtDate(b.date)} at ${fmtTime(b.time)} IST (ref ${b.id}).`;
+    const text = `Hello ${b.name.split(' ')[0]}, this is Room to Breathe about your ${this.names.serviceName(b.service)} session on ${fmtDate(b.date)} at ${fmtTime(b.time)} IST (ref ${b.id}).`;
     return `https://wa.me/91${tenDigits(b.phone)}?text=${encodeURIComponent(text)}`;
   }
 }
